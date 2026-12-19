@@ -30,7 +30,10 @@ export async function connect(url, directory) {
   if (url) {
     const pool = new pg.Pool({connectionString:url, max:4, connectionTimeoutMillis:8000, idleTimeoutMillis:15000})
     pool.on('error', () => console.error('A PostgreSQL connection closed unexpectedly.'))
-    await pool.query(schema)
+    // An already provisioned production database only needs a read/write role.
+    const {rows}=await pool.query(`SELECT to_regclass('public.daybook_users') AS users,
+      to_regclass('public.daybook_sessions') AS sessions, to_regclass('public.daybook_attempts') AS attempts`)
+    if(!rows[0].users || !rows[0].sessions || !rows[0].attempts) await pool.query(schema)
     return {query: (sql,params)=>pool.query(sql,params), close:()=>pool.end()}
   }
   const {PGlite} = await import('@electric-sql/pglite')
