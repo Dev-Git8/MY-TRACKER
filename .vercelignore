@@ -1,0 +1,4 @@
+.daybook
+.env*
+Daybook-*.json
+test

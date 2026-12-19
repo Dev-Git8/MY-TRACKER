@@ -1,0 +1,150 @@
+import {test,before,after} from 'node:test'
+import assert from 'node:assert/strict'
+import {randomBytes} from 'node:crypto'
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+import {SMTPServer} from 'smtp-server'
+import nodemailer from 'nodemailer'
+import {connect} from '../server/database.js'
+import {createApi} from '../server/api.js'
+import {resetMailer} from '../server/mail.js'
+import {empty} from '../src/model.js'
+
+let db,server,inbox,origin,api
+let now=1700000000
+const password=randomBytes(20).toString('hex')
+const urlEmail='garden@example.com'
+const key=randomBytes(32).toString('hex')
+const messages=[]
+before(async()=>{
+  db=await connect()
+  inbox=new SMTPServer({
+    disabledCommands:['AUTH','STARTTLS'],authOptional:true,
+    onData(stream,session,callback){
+      let body=''
+      stream.on('data',chunk=>body+=chunk)
+      stream.on('end',()=>{messages.push(body);callback()})
+    }
+  })
+  await new Promise(resolve=>inbox.listen(0,'127.0.0.1',resolve))
+  const mail=resetMailer(nodemailer.createTransport({
+    host:'127.0.0.1',port:inbox.server.address().port,ignoreTLS:true
+  }),'daybook@example.com')
+  server=createServer((req,res)=>api(req,res))
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  origin='http://127.0.0.1:'+server.address().port
+  api=createApi({db,secret:key,origin,mail,clock:()=>now})
+})
+after(async()=>{
+  server?.close()
+  inbox?.close()
+  await db?.close()
+})
+async function call(endpoint,body,cookie='',headers={}) {
+  const result=await fetch(origin+'/api/'+endpoint,{
+    method:endpoint==='planner'?'PUT':body?'POST':'GET',
+    headers:{origin,'content-type':'application/json',cookie,...headers},body:JSON.stringify(body)
+  })
+  const raw=result.headers.get('set-cookie')||''
+  return {status:result.status,data:await result.json(),raw,cookie:raw.split(';')[0]}
+}
+const session=async cookie=>(await call('session',undefined,cookie)).data
+async function signup(email){
+  const login=await call('signup',{email,password})
+  assert.equal(login.status,200)
+  return login
+}
+
+test('separate planners, account change protection and concurrent edits',async()=>{
+  const a=await signup(urlEmail)
+  const b=await signup('other@example.com')
+  const first=await session(a.cookie),second=await session(b.cookie)
+  assert.notEqual(first.user.id,second.user.id)
+  assert.deepEqual(first.planner,empty())
+  const headers={'x-daybook-user':first.user.id}
+  const save={revision:0,planner:{...empty(),name:'Only A',entries:{'2026-12-21':{text:'A note'}}}}
+  assert.equal((await call('planner',save,'',headers)).status,401)
+  assert.equal((await call('planner',save,b.cookie,headers)).status,401)
+  assert.equal((await call('planner',save,a.cookie,{...headers,origin:'https://elsewhere.example'})).status,403)
+  assert.equal((await call('planner',save,a.cookie,headers)).status,200)
+  assert.equal((await call('planner',save,a.cookie,headers)).status,409)
+  assert.deepEqual((await session(a.cookie)).planner,save.planner)
+  assert.deepEqual((await session(b.cookie)).planner,empty())
+  assert.equal((await call('signup',{email:urlEmail.toUpperCase(),password})).status,409)
+  assert.equal((await call('login',{email:urlEmail,password:'invalid'})).status,401)
+})
+test('JWT cookie expires exactly one week after login, logout immediately revokes it',async()=>{
+  const first=await signup('week@example.com')
+  assert.match(first.raw,/HttpOnly/)
+  assert.match(first.raw,/SameSite=Lax/)
+  assert.match(first.raw,/Max-Age=604800/)
+  assert.equal(first.cookie.split('.').length,3)
+  const s=await session(first.cookie)
+  assert.equal(s.expires,now+604800)
+  const result=await call('logout',{},first.cookie,{'x-daybook-user':s.user.id})
+  assert.match(result.raw,/Max-Age=0/)
+  assert.equal((await session(first.cookie)).user,null)
+  const next=await call('login',{email:'week@example.com',password})
+  now+=604799
+  assert.ok((await session(next.cookie)).user)
+  now++
+  assert.equal((await session(next.cookie)).user,null)
+})
+async function resetLink(email) {
+  const index=messages.length
+  const result=await call('forgot',{email})
+  assert.equal(result.status,200)
+  for(let i=0;i<80&&!messages[index];i++)await new Promise(resolve=>setTimeout(resolve,30))
+  const message=messages[index]
+  assert.ok(message)
+  assert.ok(message.includes('To: '+email))
+  const text=message.replace(/=\r?\n/g,'').replaceAll('=3D','=')
+  assert.ok(text.includes(origin+'/#reset='))
+  return text.match(/#reset=([\w-]+)/)[1]
+}
+test('SMTP reset links expire, are single-use, and end all earlier logins',async()=>{
+  const email='reset@example.com'
+  const a=await signup(email),b=await call('login',{email,password})
+  assert.deepEqual((await call('forgot',{email:'unknown@example.com'})).data,{ok:true})
+  assert.equal(messages.length,0)
+  const expired=await resetLink(email)
+  now+=1800
+  const next=randomBytes(24).toString('hex')
+  assert.equal((await call('reset',{token:expired,password:next})).status,400)
+  const token=await resetLink(email)
+  const reset=()=>call('reset',{token,password:next})
+  const results=await Promise.all([reset(),reset()])
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,400])
+  assert.equal((await session(a.cookie)).user,null)
+  assert.equal((await session(b.cookie)).user,null)
+  assert.equal((await call('login',{email,password})).status,401)
+  assert.equal((await call('login',{email,password:next})).status,200)
+})
+test('email requests are limited and signup input is validated',async()=>{
+  for(let i=0;i<3;i++)assert.equal((await call('forgot',{email:'limited@example.com'})).status,200)
+  assert.equal((await call('forgot',{email:'limited@example.com'})).status,429)
+  assert.equal((await call('signup',{email:'abc',password})).status,400)
+  assert.equal((await call('signup',{email:urlEmail,password:'short'})).status,400)
+})
+
+test('HTTPS sessions require secure host-only cookies and a matching origin',async()=>{
+  const publicOrigin='https://planner.example.com'
+  const handler=createApi({db,origin:publicOrigin,secret:key,clock:()=>now})
+  const headers={}
+  const response={setHeader(name,value){headers[name]=value},end(raw){this.data=JSON.parse(raw)}}
+  const request={method:'POST',url:'/api/signup',body:{email:'secure@example.com',password},
+    headers:{host:'planner.example.com',origin:publicOrigin,'content-type':'application/json'}}
+  await handler(request,response)
+  assert.deepEqual(response.data,{ok:true})
+  const cookie=headers['Set-Cookie']
+  assert.match(cookie,/^__Host-daybook=/)
+  assert.match(cookie,/; Secure/)
+  assert.match(cookie,/; Path=\//)
+  assert.doesNotMatch(cookie,/Domain=/)
+  assert.equal(headers['Cache-Control'],'no-store')
+  await handler({...request,url:'/api/forgot'},response)
+  assert.equal(response.statusCode,503)
+  await handler({...request,headers:{...request.headers,origin:undefined}},response)
+  assert.equal(response.statusCode,403)
+})

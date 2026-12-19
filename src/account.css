@@ -1,0 +1,43 @@
+.account-status{display:grid;place-items:center;align-content:center;min-height:100vh;gap:16px;text-align:center;padding:20px}
+.account-status a{display:inline-flex;align-items:center;text-decoration:none}
+.preview-label,.avatar{color:var(--text);background:var(--tint);font-weight:600}
+.preview-label{padding:3px 10px;border-radius:20px;font-size:12px}
+.avatar{width:34px;height:34px;flex:none;border-radius:50%;font-size:14px}
+.login{font-weight:600;font-size:14px;padding:8px}
+.login:hover,.auth-link:hover,.profile button:hover{text-decoration:underline;text-underline-offset:3px}
+.profile{font-size:14px;padding:14px;background:var(--soft);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.profile button{font-weight:600;flex:none}
+.profile svg{width:16px}
+.auth-dialog .brand{display:flex;align-items:center;margin:0;font-size:20px}
+.auth-dialog .brand svg{width:29px;height:29px}
+.auth-dialog .dialogbody{padding:29px}
+.auth-dialog h2{font-size:28px;margin:24px 0 7px}
+.auth-dialog p{margin:8px 0 20px}
+.auth-dialog .primary{width:100%;height:45px;margin-top:22px}
+.auth-dialog label{margin-top:17px}
+.auth-dialog input{height:45px}
+.auth-dialog small{display:block;margin-top:7px}
+.auth-dialog [role=alert]{margin:15px 0 0;padding:0;color:#be321f}
+.dark .auth-dialog [role=alert]{color:#ffa089}
+.password-field{position:relative}
+.password-field input{padding-right:46px}
+.password-field button{position:absolute;right:7px;top:7px}
+.auth-switch{margin-top:23px;color:var(--muted);font-size:14px;text-align:center}
+.auth-link{font-weight:600;font-size:14px;color:var(--text)}
+.dark .auth-link{color:var(--yellow)}
+.auth-link+.auth-link{margin-left:15px}
+.forgot{margin-top:11px;display:flex;margin-left:auto;font-size:13px}
+@media(max-width:740px){
+  .savehint,.visitor .navdate{display:none}
+  .topinner.visitor{gap:10px}
+  .topinner.member{gap:5px}
+  .avatar{height:29px;width:29px}
+  .auth-dialog .dialogbody{padding:22px}
+  .auth-dialog h2{font-size:24px}
+}
+@media(max-width:460px){
+  .preview-label{display:none}
+  .topinner.member .navdate .icon{width:20px}
+  .topinner.member .primary{font-size:0;padding:9px;gap:0}
+  .auth-dialog input{font-size:16px}
+}

@@ -1,0 +1,43 @@
+# Daybook
+
+Daybook is a browser planner with a Node account server. Visitors can explore sample data. Choose **Sign up** to create a blank personal planner with your email and a password of 12–128 characters. Choose **Log in** to return. The account button in the top right opens settings and logout.
+
+## Getting started
+
+- Install Node.js 22 or 24. Run `npm ci`, `npm run build`, then `npm start` from the project directory. Open [Daybook](http://localhost:4173/). Keep the server running while using the app. Opening the HTML file directly cannot authenticate users.
+- For development, run `npm run dev` instead of `npm start`. Run only one process against the local database at a time.
+- Choose a date from the calendar to plan tasks, track habits, record your mood, or journal. Click a task or habit name to edit or delete it.
+- Use the arrows beside **Today** to switch days, weeks in Habits, or months in Calendar and Analytics.
+- Black and yellow dark mode is the default. Toggle **Dark mode** in the sidebar to save a different preference. On narrow screens, open the menu in the upper left.
+- Complete a task or check off a habit to extend your daily streak. The dashboard shows your current streak and all-time best. Hover or focus a square to see the number of completions, then select it to open that date. The heatmap includes the sample data until you clear it.
+- Use **Journal** for mood check-ins and notes, and **Analytics** for the detailed activity graph.
+- Add your name in **Settings** to personalize the greeting.
+
+Each day’s activity percentage counts completed tasks and habit check-ins divided by the tasks and active habits for that day. A day with no items shows zero. Monthly totals exclude future dates. Streaks stay active through today if you checked in yesterday.
+
+## Storage
+
+The local server stores accounts and planners in the embedded PostgreSQL database under `.daybook/db`. Keep that folder and `.daybook/signing-key` private. They are excluded from Git. Neither the preview nor a new account automatically reads old browser storage. Use **Settings → Restore from backup** to import an existing Daybook JSON file. Restoring replaces the current account’s entries and preferences. Exported files contain private entries in plain text.
+
+Signed JWTs live in HttpOnly, SameSite=Lax cookies for seven days from login. HTTPS sites also use Secure and the __Host- cookie prefix. The server checks an active database session on each read and write. Logout revokes that session. Resetting a password invalidates all sessions for the account. The current planner has a 4 MiB request limit and concurrent writes from stale tabs are refused. Export any unsaved changes before reloading after a conflict.
+
+## Email recovery
+
+Copy `.env.example` to `.env.local` if needed. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` to your provider’s settings. Use an authorized sender email address without a display name and quote values that contain a # character. Port 465 uses implicit TLS and port 587 requires STARTTLS. Never put secrets in VITE_ variables. Run `npm run check:smtp` to verify the connection and login without sending a message, then restart the server.
+
+Open **Log in → Forgot password?** to request a reset. Each new link replaces the previous one, expires after 30 minutes, and works only once. Sign in again after resetting. A missing mail configuration disables delivery and the form explains this. With SMTP connected, the same confirmation appears for registered and unknown addresses. Use a mailbox you control to verify delivery after connecting the provider. Signup does not require inbox verification.
+
+## Hosting
+
+For a public site, set `NODE_ENV=production` and supply these server-side environment variables through the host. Never publish the project directory or its private files as static content.
+
+- `APP_ORIGIN` is the exact public HTTPS origin without a trailing slash, for example `https://planner.example.com`. Use one canonical hostname. This is the origin for reset emails and request validation.
+- `DATABASE_URL` is a private PostgreSQL connection string with TLS. Use a dedicated database with permission to create tables. The server initializes the schema on first use.
+- `JWT_SECRET` is a stable private random value shared across instances. Generate one with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"` in a private terminal. Rotating it ends existing sessions.
+- Configure the five SMTP settings above. Use the same public origin when testing recovery. A localhost link only works on the machine serving Daybook.
+
+Run the Node server behind HTTPS with the original Host header preserved. Set `HOST` and `PORT` for the platform if necessary. For Vercel the Vite build serves `dist` and `api/[action].js` handles the API. Keep the API and frontend on one origin. Production uses an external database, separate from the local preview.
+
+## Tests
+
+Run `npm test` for planner calculations, account isolation, expiry, revocation, origin checks, cookies, and recovery using an in-memory database and loopback SMTP inbox. Tests do not use real mail credentials.

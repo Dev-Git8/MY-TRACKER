@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+.daybook/
+.vercel/
+
+# Local planner exports can contain private journal entries.
+Daybook-*.json

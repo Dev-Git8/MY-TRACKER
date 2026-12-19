@@ -1,0 +1,32 @@
+{
+  "name": "daybook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server/start.js --dev",
+    "start": "node server/start.js",
+    "check:smtp": "node server/check-mail.js",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/dm-sans": "^5.2.5",
+    "@fontsource-variable/lora": "^5.2.5",
+    "@vercel/functions": "^3.13.0",
+    "cookie": "^1.1.1",
+    "jose": "^6.3.1",
+    "lucide-react": "^0.511.0",
+    "nodemailer": "^10.6.8",
+    "pg": "^8.23.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "validator": "^13.15.35"
+  },
+  "devDependencies": {
+    "smtp-server": "^3.22.1",
+    "vite": "^6.3.5",
+    "vite-plugin-singlefile": "^2.2.0"
+  }
+}

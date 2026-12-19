@@ -1,0 +1,447 @@
+import React, {useState, useEffect, useRef, useContext, createContext} from 'react'
+import {createRoot} from 'react-dom/client'
+import {
+  LayoutDashboard, CalendarDays, SquareCheckBig, Sprout, BookOpen, ChartNoAxesColumn, Moon,
+  Settings, PanelLeft, Plus, ChevronLeft, ChevronRight, ChevronDown, Check, X, Trash2,
+  Droplets, Dumbbell, Leaf, Bed, Footprints, Coffee, Heart, Sun, Music, GraduationCap,
+  Star, Smile, PenLine, Download, Upload, Search, Flame, Menu,
+  CalendarCheck, MoreHorizontal, NotebookPen, Archive, RotateCcw, LogOut
+} from 'lucide-react'
+import {today, dateLabel, format, move, monthShift, week, month, calendar, categories,
+  symbols, moods, active, percent, stats, streak, clearSamples, readBackup} from './model'
+import {Account,usePlanner} from './Account'
+import {Logo,Scenery} from './Scenery'
+import Streak from './Streak'
+import './style.css'
+
+const pages = {'Dashboard':LayoutDashboard,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Journal':BookOpen,'Analytics':ChartNoAxesColumn}
+const icons=[Droplets,BookOpen,Dumbbell,Leaf,Bed,Footprints,Coffee,Heart,Sun,Music,GraduationCap,Star]
+const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+const short = key=>format(key,{month:'short',day:'numeric'})
+const monthName = key=>format(key,{month:'long',year:'numeric'})
+const Context=createContext()
+const useBook=()=>useContext(Context)
+const uid=()=>crypto.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)
+function IconButton({label,children,className='',...rest}){
+  return <button className={'icon '+className} aria-label={label} title={label} {...rest}>{children}</button>
+}
+function Arrows({step,unit}){
+  return <div className="arrows">
+    <IconButton label={'Previous '+unit} onClick={()=>step(-1)}><ChevronLeft/></IconButton>
+    <IconButton label={'Next '+unit} onClick={()=>step(1)}><ChevronRight/></IconButton>
+  </div>
+}
+function SmallCalendar(){
+  const {day,now,visit}=useBook()
+  const [cursor,setCursor]=useState(day)
+  useEffect(()=>setCursor(day),[day])
+  return <section className="smallcal">
+    <div className="row"><button className="strong" onClick={()=>visit('Calendar',cursor)}>{monthName(cursor)}</button>
+    <Arrows unit="calendar month" step={n=>setCursor(monthShift(cursor,n))}/></div>
+    <div className="minigrid">
+      {weekdays.map(d=><span key={d}>{d[0]}</span>)}
+      {calendar(cursor).map(d=><button key={d} title={dateLabel(d)} aria-label={dateLabel(d)}
+        className={d===day?'selected':d===now?'current':monthName(d)!==monthName(cursor)?'dim':''}
+        onClick={()=>visit('Dashboard',d)}>{Number(d.slice(-2))}</button>)}
+    </div>
+  </section>
+}
+function Sidebar(){
+  const {page,visit,data,update,open,showMenu,setMenu,hasSamples,user}=useBook()
+  return <>
+    {showMenu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
+    <aside className={showMenu?'shown':''}>
+      <button className="brand" onClick={()=>visit('Dashboard',today())}><Logo/>Daybook</button>
+      <nav>
+        <div className="eyebrow">Workspace</div>
+        {Object.entries(pages).map(([name,Icon])=><button className={page===name?'active':''}
+          key={name} onClick={()=>visit(name)}><Icon/>{name}</button>)}
+      </nav>
+      <SmallCalendar/>
+      <div className="preferences">
+        {user&&hasSamples&&<button className="sample" onClick={()=>open({kind:'samples'})}>Sample data <span>Clear</span></button>}
+        <button onClick={()=>open({kind:'settings'})}><Settings/>Settings</button>
+        <button role="switch" aria-checked={data.dark} onClick={()=>update({...data,dark:!data.dark})}>
+          <Moon/>Dark mode<i className="switch"/></button>
+      </div>
+    </aside>
+  </>
+}
+function Header(){
+  const {page,now,day,visit,open,setMenu,setCollapsed,user,authenticate,saving}=useBook()
+  const byMonth=['Calendar','Analytics'].includes(page)
+  const byWeek=page==='Habits'
+  return <header><div className={'topinner '+(user?'member':'visitor')}>
+    <IconButton label="Toggle sidebar" className="desktop" onClick={()=>setCollapsed(c=>!c)}><PanelLeft/></IconButton>
+    <IconButton label="Open navigation" className="mobile" onClick={()=>setMenu(true)}><Menu/></IconButton>
+    <span className="divider"/><strong>{page}</strong>
+    {!user&&<span className="preview-label">Preview</span>}
+    <div className="spacer"/>
+    {saving&&<small className="savehint" role="status">Saving…</small>}
+    <div className="navdate">
+      <IconButton label="Previous period" onClick={()=>visit(page,byMonth?monthShift(day,-1):move(day,byWeek?-7:-1))}><ChevronLeft/></IconButton>
+      <button className="today" onClick={()=>visit(page,now)}>Today</button>
+      <IconButton label="Next period" onClick={()=>visit(page,byMonth?monthShift(day,1):move(day,byWeek?7:1))}><ChevronRight/></IconButton>
+    </div>
+    {user?<><button className="primary" onClick={()=>open({kind:'task'})}><Plus/>New task</button>
+      <button className="avatar" title={user.email} aria-label="Account settings" onClick={()=>open({kind:'settings'})}>{user.email[0].toUpperCase()}</button></>:
+      <><button className="login" onClick={()=>authenticate('login')}>Log in</button>
+      <button className="primary" onClick={()=>authenticate('signup')}>Sign up</button></>}
+  </div></header>
+}
+function Banner(){
+  const {day,now,data}=useBook()
+  const hour=new Date().getHours()
+  const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
+  return <section className="banner"><Scenery/>
+    <div><h1>{day===now?greeting+(data.name?', '+data.name:'')+'!':format(day,{weekday:'long'})}</h1>
+      <p><CalendarDays size={18}/>{dateLabel(day)}</p>
+    </div>
+  </section>
+}
+function TaskRow({task,showDate}){
+  const {open,data,update}=useBook()
+  function toggle(){
+    update({...data,tasks:data.tasks.map(t=>t.id===task.id?{...t,done:!t.done,sample:false}:t)})
+  }
+  return <div className={'taskrow '+(task.done?'done':'')}>
+    <button role="checkbox" className="tick" aria-label={task.title} aria-checked={task.done} onClick={toggle}>{task.done&&<Check/>}</button>
+    <button className="taskname" onClick={()=>open({kind:'task',item:task})}>
+      <span>{task.title}</span>{showDate&&<small>{dateLabel(task.day)}</small>}
+    </button>
+    <span className={'tag '+task.category}>{task.category}</span>
+    {showDate&&<IconButton label={'Edit '+task.title} onClick={()=>open({kind:'task',item:task})}><MoreHorizontal/></IconButton>}
+  </div>
+}
+function Tasks({all=false}){
+  const {data,day,now,open}=useBook()
+  const [filter,setFilter]=useState('All dates')
+  const [search,setSearch]=useState('')
+  const tasks=data.tasks.filter(t=>all?
+    (filter==='All dates'||(filter==='Selected day'&&t.day===day)||(filter==='Open'&&!t.done)||(filter==='Completed'&&t.done))&&
+    (t.title+' '+t.category).toLowerCase().includes(search.toLowerCase()):t.day===day)
+  if(all) tasks.sort((a,b)=>Number(a.done)-Number(b.done)||b.day.localeCompare(a.day))
+  const done=tasks.filter(t=>t.done).length
+  return <section className="card tasks">
+    <div className="row">
+      <h2><SquareCheckBig/>{all?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
+      <span className="count">{done}/{tasks.length}</span>
+      <div className="spacer"/>
+      <IconButton label="New task" onClick={()=>open({kind:'task'})}><Plus/></IconButton>
+    </div>
+    {all&&<div className="filters"><label className="search"><Search/><input type="search" placeholder="Search tasks" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+      <select aria-label="Filter tasks" value={filter} onChange={e=>setFilter(e.target.value)}>{['All dates','Selected day','Open','Completed'].map(s=><option key={s}>{s}</option>)}</select></div>}
+    <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>
+    {tasks.map(t=><TaskRow key={t.id} task={t} showDate={all}/>)}
+    {!tasks.length&&<p className="empty">{all?'No matching tasks.':'No tasks planned for this day.'}</p>}
+    {all&&<button className="add" onClick={()=>open({kind:'task'})}><Plus/>Add task</button>}
+  </section>
+}
+function HabitIcon({habit}){
+  const Icon=icons[symbols.indexOf(habit.icon)]
+  return <Icon className={'habiticon '+habit.icon}/>
+}
+function Habits({full=false}){
+  const {data,day,now,open,update,visit}=useBook()
+  const dates=week(day)
+  const habits=data.habits.filter(h=>dates.some(d=>active(h,d)))
+  function toggle(h,d) {
+    const days=h.days.includes(d)?h.days.filter(x=>x!==d):[...h.days,d]
+    const sampleDays=(h.sampleDays||[]).filter(x=>x!==d)
+    update({...data,habits:data.habits.map(item=>item.id===h.id?{...h,days,sampleDays,sample:false}:item)})
+  }
+  const edit=h=>open({kind:'habit',item:h})
+  return <><section className="card habits">
+    <div className="row"><h2><Sprout/>Habit tracker</h2><div className="spacer"/>
+      <IconButton label="New habit" onClick={()=>edit()}><Plus/></IconButton></div>
+    <div className="habitgrid">
+      <div className="habitdate">{short(dates[0])} – {short(dates[6])}</div>
+      {dates.map((d,i)=><button key={d} className={'weekday '+(d===day?'focusday':'')} title={dateLabel(d)} onClick={()=>visit(full?'Habits':'Dashboard',d)}>{weekdays[i][0]}</button>)}
+      {habits.map(h=><React.Fragment key={h.id}>
+        <button className="habitname" onClick={()=>edit(h)} title={'Edit '+h.title}><HabitIcon habit={h}/><span>{h.title}</span></button>
+        {dates.map(d=>{
+          const done=h.days.includes(d)
+          return <button key={d} role="checkbox" className="habitcheck" aria-checked={done} aria-label={h.title+' '+dateLabel(d)} title={h.title+' · '+short(d)}
+            disabled={d>now||!active(h,d)} onClick={()=>toggle(h,d)}>{done&&<Check/>}</button>
+        })}
+      </React.Fragment>)}
+    </div>
+    {!habits.length&&<p className="empty">Add a daily habit to get started.</p>}
+    {full&&<button className="add" onClick={()=>edit()}><Plus/>Add habit</button>}
+  </section>
+  {full&&<section className="card spaced"><h2><Flame/>Streaks & routines</h2>
+    {data.habits.map(h=><button className="routine" key={h.id} onClick={()=>edit(h)}><HabitIcon habit={h}/>{h.title}
+      <small>{h.end?'Ended '+short(h.end):'Since '+short(h.start)}</small><span className="spacer"/>{streak(h,now)===1?'1 day':streak(h,now)+' days'} <PenLine/></button>)}
+    {!data.habits.length&&<p className="empty">Your daily streaks will appear here.</p>}
+  </section>}</>
+}
+
+function Face({score}){
+  return <svg viewBox="0 0 46 46" width="43" height="43" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none" aria-hidden="true">
+    <circle cx="23" cy="23" r="20" fill="var(--face)" strokeWidth="1.7"/>
+    {score===5?<path d="M12 20q3-7 6 0m10 0q3-7 6 0"/>:<path d="M16 17v3m14-3v3" strokeWidth="3"/>}
+    {score===1&&<path d="M12 13l6 2m10 0l6-2" strokeWidth="1.6"/>}
+    <path d={['','M14 33Q23 21 32 33','M16 31Q23 25 30 31','M16 29H30','M15 27Q23 37 31 27','M13 26Q23 41 33 26Z'][score]} fill={score===5?'currentColor':'none'}/>
+  </svg>
+}
+function Checkin(){
+  const {day,now,data,update,user,authenticate}=useBook()
+  const entry=data.entries[day]||{}
+  function set(values){
+    update({...data,entries:{...data.entries,[day]:{...entry,...values,sample:false,sampleMood:entry.sampleMood&&!('mood' in values)}}})
+  }
+  return <section className="card checkin">
+    <h2><Smile/>Daily check-in</h2>
+    {day>now?<p className="empty">Mood tracking opens on {short(day)}. You can write a note now.</p>:<>
+    <p>{day===now?'How are you feeling today?':'How did you feel?'}</p>
+    <div className="faces">{moods.map((m,i)=><button key={m} aria-pressed={entry.mood===i+1}
+      onClick={()=>set({mood:entry.mood===i+1?null:i+1})}><Face score={i+1}/>{m}</button>)}</div></>}
+    <label className="notes">Journal entry<textarea rows="8" value={entry.text||''} readOnly={!user}
+      onClick={()=>{if(!user)authenticate('signup')}} onChange={e=>set({text:e.target.value})} placeholder="Write down your thoughts, ideas, or a small win…"/></label>
+    <small>{user?'Changes save to your account automatically.':'Sign up to start your journal.'}</small>
+  </section>
+}
+function Journal(){
+  const {data,visit}=useBook()
+  const days=Object.keys(data.entries).filter(d=>data.entries[d].mood||data.entries[d].text?.trim()).sort().reverse()
+  return <div className="columns"><Checkin/><section className="card history">
+    <h2><NotebookPen/>Journal history</h2>
+    {days.map(d=><button key={d} onClick={()=>visit('Journal',d)}>{data.entries[d].mood&&<Face score={data.entries[d].mood}/>}
+      <div><b>{dateLabel(d)}</b><span>{data.entries[d].text||moods[data.entries[d].mood-1]}</span></div><ChevronRight/></button>)}
+    {!days.length&&<p className="empty">Your check-ins and entries will appear here.</p>}
+  </section></div>
+}
+function Calendar(){
+  const {data,day,now,visit}=useBook()
+  return <section className="card bigcal"><div className="calendargrid">
+    {weekdays.map(d=><strong key={d}>{d}</strong>)}
+    {calendar(day).map(d=>{
+      const tasks=data.tasks.filter(t=>t.day===d)
+      const habits=data.habits.filter(h=>h.days.includes(d))
+      const entry=data.entries[d]
+      return <button key={d} aria-label={dateLabel(d)} onClick={()=>visit('Dashboard',d)} className={monthName(d)!==monthName(day)?'dim':''}>
+        <div className="caldate"><span className={d===now?'selected':''}>{Number(d.slice(-2))}</span>{entry?.mood&&<Face score={entry.mood}/>}</div>
+        {!!tasks.length&&<small><SquareCheckBig/>{tasks.filter(t=>t.done).length}/{tasks.length} <span>tasks</span></small>}
+        {!!habits.length&&<small><Sprout/>{habits.length} <span>habits</span></small>}
+        {!!entry?.text?.trim()&&<small><BookOpen/><span>Journal</span></small>}
+      </button>
+    })}
+  </div></section>
+}
+
+function Activity(){
+  const {data,day,now,visit}=useBook()
+  const [period,setPeriod]=useState('Month')
+  const [hover,setHover]=useState(null)
+  const weekly=period==='Week'
+  const dates=weekly?week(day):month(day)
+  const points=dates.map(d=>stats(data,[d],now))
+  const x=i=>100*i/(dates.length-1)
+  const y=i=>100-points[i].rate
+  const last=dates.filter(d=>d<=now).length-1
+  const line=dates.slice(0,last+1).map((d,i)=>(i?'L':'M')+x(i)+' '+y(i)).join(' ')
+  const id='completion'
+  return <section className="card activity">
+    <div className="row"><h2><ChartNoAxesColumn/>Activity overview</h2><div className="spacer"/>
+      <label className="period"><select aria-label="Chart period" value={period} onChange={e=>{setPeriod(e.target.value);setHover(null)}}>
+        <option value="Week">{week(day).includes(now)?'This week':'Week'}</option>
+        <option value="Month">{monthName(day)===monthName(now)?'This month':'Month'}</option>
+      </select><ChevronDown/></label>
+    </div>
+    <div className="legend"><i/>Task & habit completion</div>
+    <div className="chart" onMouseLeave={()=>setHover(null)}>
+      {[0,25,50,75,100].map(n=><div className="gridline" key={n} style={{bottom:n+'%'}}><span>{n}%</span></div>)}
+      {last>=0&&<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--yellow)" stopOpacity=".46"/><stop offset="100%" stopColor="var(--yellow)" stopOpacity=".025"/></linearGradient></defs>
+        <path d={line+' L'+x(last)+' 100 L0 100Z'} fill={'url(#'+id+')'}/>
+        <path d={line} vectorEffect="non-scaling-stroke" strokeWidth="2.6" stroke="var(--chart)" strokeLinejoin="round" fill="none"/>
+      </svg>}
+      {dates.map((d,i)=><button key={d} className={'point '+(weekly?'weekly':'')} style={{left:x(i)+'%',width:100/dates.length+'%'}}
+        onMouseEnter={()=>setHover(i)} onFocus={()=>setHover(i)} onBlur={()=>setHover(null)} onClick={()=>visit('Dashboard',d)}
+        aria-label={dateLabel(d)+(i<=last?', '+points[i].rate+'% complete':'')}>
+        {i<=last&&<i style={{top:y(i)+'%'}}/>}
+        {(weekly||i%5===0)&&<span>{weekly?weekdays[i]:i+1}</span>}
+        {hover===i&&<b style={{top:(i<=last?y(i):60)+'%',left:x(i)>85?'0%':'50%'}}>{short(d)}{i<=last?' · '+points[i].rate+'%':''}</b>}
+      </button>)}
+    </div>
+    <small>Daily percentage of tasks and active habits completed. Future days are excluded.</small>
+  </section>
+}
+function Analytics(){
+  const {data,day,now}=useBook()
+  const days=month(day)
+  const s=stats(data,days,now)
+  const habits=data.habits.filter(h=>days.some(d=>active(h,d)))
+  return <><div className="metrics">
+    {[['Tasks done',s.completed+' / '+s.total,SquareCheckBig],['Habit completion',s.possible?percent(s.checks,s.possible)+'%':'–',Sprout],['Average mood',s.mood?s.mood+' / 5':'–',Smile],['Journal entries',s.journals,BookOpen]].map(([title,value,Icon])=>
+      <div className="card" key={title}><div><Icon/>{title}</div><strong>{value}</strong></div>)}
+  </div><Activity/>
+  <div className="columns spaced">
+    <section className="card"><h2><Sprout/>Habit consistency</h2>
+      {habits.map(h=>{
+        const daysActive=days.filter(d=>active(h,d)&&d<=now)
+        const n=daysActive.filter(d=>h.days.includes(d)).length
+        return <div className="breakdown" key={h.id}><HabitIcon habit={h}/><span>{h.title}</span><progress max={daysActive.length||1} value={n}/>{n}/{daysActive.length}</div>
+      })}
+      {!habits.length&&<p className="empty">No habits this month.</p>}
+    </section>
+    <section className="card"><h2><Smile/>Mood history</h2>
+      {moods.map((m,i)=>{
+        const count=days.filter(d=>d<=now&&data.entries[d]?.mood===i+1).length
+        return <div className="breakdown" key={m}><Face score={i+1}/><span>{m}</span><progress max={days.filter(d=>d<=now&&data.entries[d]?.mood).length||1} value={count}/>{count}</div>
+      })}
+    </section>
+  </div></>
+}
+function Modal({title,children}){
+  const {close}=useBook()
+  const ref=useRef()
+  useEffect(()=>{
+    const el=ref.current
+    el.showModal()
+    el.querySelector('input:not([type=file])')?.focus()
+    return ()=>el.close()
+  },[])
+  return <dialog ref={ref} onCancel={close} aria-label={title} onClick={e=>{if(e.target===ref.current)close()}}>
+    <div className="dialogbody"><div className="row"><h2>{title}</h2><IconButton label="Close" onClick={close}><X/></IconButton></div>{children}</div>
+  </dialog>
+}
+function Editor({kind,item}){
+  const {day,data,update,close,visit,now}=useBook()
+  const task=kind==='task'
+  const list=task?'tasks':'habits'
+  const [values,setValues]=useState(item||(task?{day,title:'',category:'Personal',done:false}:{start:day,title:'',icon:'Water',days:[]}))
+  const [confirm,setConfirm]=useState(false)
+  function field(key){return {value:values[key],onChange:e=>setValues({...values,[key]:e.target.value})}}
+  function save(e){
+    e.preventDefault()
+    const saved={...values,title:values.title.trim(),id:item?.id||uid(),sample:false}
+    if(!task && values.start!==item?.start) delete saved.sampleStart
+    if(!saved.title)return
+    update({...data,[list]:item?data[list].map(t=>t.id===item.id?saved:t):[...data[list],saved]})
+    if(task&&saved.day!==day)visit('Dashboard',saved.day)
+    if(!task&&!item&&saved.start!==day)visit('Habits',saved.start)
+    close()
+  }
+  function remove(){
+    update({...data,[list]:data[list].filter(t=>t.id!==item.id)})
+    close()
+  }
+  return <Modal title={(item?'Edit ':'New ')+kind}>
+    {confirm?<><p>Delete “{item.title}”{!task?' and all its check-ins':''}? This cannot be undone.</p>
+      <div className="actions"><button onClick={()=>setConfirm(false)}>Cancel</button><button className="danger" onClick={remove}>Delete</button></div></>:
+    <form onSubmit={save}>
+      <label>{task?'Task name':'Habit name'}<input required maxLength={task?150:48} placeholder={task?'What needs to get done?':'e.g. Morning walk'} {...field('title')}/></label>
+      <label>{task?'Date':'Start date'}<input required type="date" min="1000-01-01" max={task?'9999-12-31':[...values.days,values.end||'9999-12-31'].sort()[0]} {...field(task?'day':'start')}/></label>
+      {task?<label>Category<select {...field('category')}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>:
+        <><div className="symbolset">{symbols.map((name,i)=>{
+          const Icon=icons[i]
+          return <IconButton type="button" key={name} label={name} aria-pressed={name===values.icon} onClick={()=>setValues({...values,icon:name})}><Icon/></IconButton>
+        })}</div>
+        {item&&(item.end||item.start<=now)&&<button type="button" className="add" onClick={()=>setValues({...values,end:values.end?null:now})}>
+          {values.end?<><RotateCcw/>Resume daily tracking</>:<><Archive/>End habit after today</>}</button>}</>}
+      <div className="actions">
+        {item&&<IconButton type="button" label={'Delete '+kind} onClick={()=>setConfirm(true)}><Trash2/></IconButton>}
+        <div className="spacer"/><button type="button" onClick={close}>Cancel</button>
+        <button className="primary" disabled={!values.title.trim()}>{item?'Save changes':'Add '+kind}</button>
+      </div>
+    </form>}
+  </Modal>
+}
+function Preferences({kind}){
+  const {data,update,close,open,hasSamples,user,logout}=useBook()
+  const [name,setName]=useState(data.name)
+  const [backup,setBackup]=useState(null)
+  const [error,setError]=useState('')
+  function download(){
+    const a=document.createElement('a')
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+    a.href=url
+    a.download='Daybook-'+today()+'.json'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(url),5000)
+  }
+  async function restore(e){
+    const file=e.target.files[0]
+    if(!file)return
+    try{setBackup(readBackup(await file.text()))}catch{setError('Choose a valid Daybook JSON backup.')}
+    e.target.value=''
+  }
+  if(kind==='samples'||backup) return <Modal title={backup?'Restore backup?':'Clear sample data?'}>
+    <p>{backup?'This replaces the entries and settings in your account with the selected backup.':'This removes the remaining example tasks, habits, and moods. Anything you added or edited will stay.'}</p>
+    <div className="actions"><button onClick={close}>Cancel</button><button className="danger" onClick={()=>{update(backup||clearSamples(data));close()}}>{backup?'Replace data':'Clear samples'}</button></div>
+  </Modal>
+  return <Modal title="Settings">
+    <div className="profile"><span>{user.email}</span>
+      <button onClick={()=>logout().catch(()=>setError('Could not log out. Please try again.'))}><LogOut/>Log out</button></div>
+    <form onSubmit={e=>{e.preventDefault();update({...data,name:name.trim()});close()}}>
+      <label>Your name<input value={name} maxLength={24} placeholder="Optional greeting name" onChange={e=>setName(e.target.value)}/></label>
+      <p>Your planner saves to your account. You can restore a Daybook backup from an earlier version here.</p>
+      <button type="button" className="file" onClick={download}><Download/>Export backup</button>
+      <label className="file"><Upload/>Restore from backup<input type="file" accept=".json" onChange={restore}/></label>
+      {error&&<p role="alert">{error}</p>}
+      {hasSamples&&<button type="button" className="file" onClick={()=>open({kind:'samples'})}><Trash2/>Clear sample data</button>}
+      <div className="actions"><button className="primary">Save settings</button></div>
+    </form>
+  </Modal>
+}
+function App({account}){
+  const {session:{user},authenticate}=account
+  const {data,update,saving,status,flush,logout}=usePlanner(account)
+  const [page,setPage]=useState('Dashboard')
+  const [now,setNow]=useState(today)
+  const [day,setDay]=useState(now)
+  const [dialog,setDialog]=useState(null)
+  const [showMenu,setMenu]=useState(false)
+  const [collapsed,setCollapsed]=useState(false)
+  const monthly=page==='Analytics'||page==='Calendar'
+  useEffect(()=>{
+    function refresh(){
+      const date=today()
+      if(now!==date){setNow(date);setDay(d=>d===now?date:d)}
+    }
+    const id=setInterval(refresh,30000)
+    window.addEventListener('focus',refresh)
+    return ()=>{clearInterval(id);window.removeEventListener('focus',refresh)}
+  },[now])
+  React.useLayoutEffect(()=>{
+    document.documentElement.classList.toggle('dark',data.dark)
+    document.querySelector('meta[name="theme-color"]').content=data.dark?'#090909':'#fdfcf9'
+  },[data.dark])
+  function visit(p,d=day){
+    if(d.length!==10)return
+    setDay(d);setPage(p);setMenu(false);window.scrollTo(0,0)
+  }
+  const hasSamples=[...data.tasks,...data.habits,...Object.values(data.entries)].some(item=>item.sample||item.sampleDays?.length||item.sampleMood)
+  const open=modal=>{setMenu(false);if(user)setDialog(modal);else authenticate('signup')}
+  const dates=week(day)
+  return <Context.Provider value={{data,update,day,page,now,visit,open,close:()=>setDialog(null),showMenu,setMenu,setCollapsed,hasSamples,user,logout,authenticate,saving}}>
+    <div className={'shell '+(collapsed?'collapsed':'')}>
+      <Sidebar/>
+      <div className="workspace">
+        <Header/>
+        <main>
+          {status&&<p role="alert">Changes unsaved. {status} <button className="auth-link" onClick={flush}>Retry</button></p>}
+          {page==='Dashboard'?<>
+            <Banner/>
+            <Streak data={data} now={now} day={day} onSelect={d=>visit('Dashboard',d)}/>
+            <div className="columns dashboard"><Tasks/><Habits/></div>
+          </>:<>
+            <div className="pagetitle"><h1>{monthly?monthName(day):page==='Habits'?short(dates[0])+' – '+short(dates[6])+', '+dates[6].slice(0,4):dateLabel(day)}</h1>
+              <label className="picker" title="Choose date"><CalendarCheck/><input type="date" aria-label="Choose date" value={day} onChange={e=>{if(e.target.value)visit(page,e.target.value)}}/></label>
+            </div>
+            {page==='Tasks'&&<Tasks all/>}
+            {page==='Habits'&&<Habits full/>}
+            {page==='Journal'&&<Journal/>}
+            {page==='Calendar'&&<Calendar/>}
+            {page==='Analytics'&&<Analytics/>}
+          </>}
+        </main>
+      </div>
+    </div>
+    {dialog&&(['task','habit'].includes(dialog.kind)?<Editor {...dialog}/>:<Preferences key={dialog.kind} {...dialog}/>)}
+  </Context.Provider>
+}
+createRoot(document.getElementById('root')).render(
+  <Account>{account=><App key={account.session.user?.id||'visitor'} account={account}/>}</Account>
+)
