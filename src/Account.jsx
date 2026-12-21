@@ -4,8 +4,8 @@ import {Logo} from './Scenery'
 import {samples,today,reopenFutureTasks} from './model'
 import './account.css'
 
-const filesOnly=location.protocol==='file:'
-const resetToken=new URLSearchParams(location.hash.slice(1)).get('reset')
+const filesOnly=typeof location==='undefined'||location.protocol==='file:'
+const resetToken=filesOnly?null:new URLSearchParams(location.hash.slice(1)).get('reset')
 if(resetToken!==null) history.replaceState(null,'',location.pathname)
 const events=!filesOnly && 'BroadcastChannel' in window?new BroadcastChannel('daybook-session'):null
 
@@ -212,6 +212,10 @@ export function usePlanner({session,expire,authenticate}) {
       return
     }
     const planner=reopenFutureTasks(next,today())
+    if(new Blob([JSON.stringify(planner)]).size>4*1024*1024-512){
+      window.alert('This change exceeds the 4 MB planner limit. Try fewer repetitions or shorter notes.')
+      return false
+    }
     setData(planner)
     pending.current=planner
     flush()

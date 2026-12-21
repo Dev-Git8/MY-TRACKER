@@ -19,6 +19,17 @@ Daybook is a browser planner with a Node account server. Visitors can explore sa
 
 Each day’s activity percentage counts completed tasks and habit check-ins divided by the tasks and active habits for that day. A day with no items shows zero. Monthly totals exclude future dates. Streaks stay active through today if you checked in yesterday.
 
+## Planning and review
+
+- Set a task time, priority, checklist and notes. A reminder appears inside Daybook when it is open on the day the task is due. Reminders do not send email or background notifications.
+- Repeat a task daily, on weekdays, weekly or monthly through an end date up to 365 days ahead of the first task. Each occurrence can be edited separately. You can delete one occurrence or remove it and all later ones.
+- In **Calendar**, use **Agenda** to see the month as a list. Use **Overdue** to bring unfinished work forward to today.
+- Choose the weekdays and daily target for each habit. Partial counts are saved. Reaching the target counts as one completion, and scheduled days off do not break that habit’s streak.
+- **Goals** can count completed tasks by category, completed habit days, focus minutes or written journal entries. Choose **Manual** to enter your own progress.
+- Set a work or break timer in **Focus**. After a work session, choose **Log** to record the minutes. You can also enter minutes by hand. Focus logs do not extend your task and habit streak.
+- Star journal entries, use writing prompts or search your history. Press Ctrl+K or Cmd+K to search tasks, habits, goals and journal entries across dates.
+- Switch between weekly and monthly **Analytics** to compare progress and download daily totals as CSV. Reports exclude future dates and private journal text.
+
 ## Storage
 
 The local server stores accounts and planners in the embedded PostgreSQL database under `.daybook/db`. Keep that folder and `.daybook/signing-key` private. They are excluded from Git. Neither the preview nor a new account automatically reads old browser storage. Use **Settings → Restore from backup** to import an existing Daybook JSON file. Restoring replaces the current account’s entries and preferences. Exported files contain private entries in plain text.
@@ -44,4 +55,4 @@ Run the Node server behind HTTPS with the original Host header preserved. Set `H
 
 ## Tests
 
-Run `npm test` for planner calculations, account isolation, expiry, revocation, origin checks, cookies, and recovery using an in-memory database and loopback SMTP inbox. Tests do not use real mail credentials.
+Run `npm test` for page and editor rendering, planning and reporting calculations, account isolation, expiry, revocation, origin checks, cookies, and recovery using an in-memory database and loopback SMTP inbox. Tests do not use real mail credentials.

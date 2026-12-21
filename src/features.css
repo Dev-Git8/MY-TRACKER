@@ -1,0 +1,111 @@
+.field-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field-pair label{margin-top:9px;align-content:start}
+.field-pair input,.field-pair select{font-size:14px;height:40px;padding:7px 8px}
+form .inline-field,.step-line,.schedule,.segmented,.log-line,.prompts,.timer-buttons,.focus-totals,.task-meta,.reminder,.confirm-box{display:flex;align-items:center;gap:9px}
+form .inline-field{margin:8px 0;font-weight:440;font-size:13px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--yellow);flex:none;padding:0;margin:0}
+.step-line{margin:6px 0}
+.step-line input:not([type=checkbox]){padding:6px 9px}
+.step-line .icon{width:22px}
+.subheading{font-weight:600;margin:13px 0 7px}
+.schedule{justify-content:space-between;gap:4px;margin:6px 0 9px}
+.schedule button{flex:1;background:var(--bg);color:var(--muted);font-size:12px;border:1px solid var(--rule);border-radius:5px;height:33px}
+.schedule button[aria-pressed=true]{color:var(--text);background:var(--tint);border-color:transparent}
+.task-meta{gap:6px;max-width:100%;white-space:nowrap}
+.task-meta svg{width:13px;height:13px}
+.done .taskname .task-meta span{text-decoration:none}
+.task-meta .lucide-flag{color:var(--chart)}
+.excerpt{overflow:hidden;text-overflow:ellipsis}
+.filters{flex-wrap:wrap;gap:8px}
+.filters .search{flex:1 1 170px}
+.filters select{padding-inline:9px;font-size:13px;min-height:40px}
+.habitcheck.quantity{width:90%;max-width:45px;font-size:11px;height:25px;font-variant-numeric:tabular-nums}
+.quantity[data-done=true]{color:#1b1910;background:var(--yellow)}
+.rest-day{color:var(--muted)}
+.segmented{gap:2px;padding:3px;border-radius:7px;background:var(--soft);width:fit-content}
+.segmented button,.timer-buttons button:not(.primary),.prompts button,.text-btn{border-radius:5px;font-size:13px;font-weight:500;color:var(--muted);padding:5px 10px}
+.segmented button[aria-pressed=true]{background:var(--bg);color:var(--text);box-shadow:0 1px 3px #0001}
+.segmented button:hover,.text-btn:hover,.agenda button:hover,.timer-buttons button:hover{color:var(--chart)}
+.calendar-modes{margin-bottom:24px}
+.agenda section{margin:25px 0 12px}
+.agenda .row{padding-block:10px;border-bottom:1px solid var(--rule)}
+.agenda .row button:first-child{text-align:left;overflow-wrap:anywhere;justify-content:flex-start}
+.agenda .day-link{font-weight:600;font-size:16px;padding-block:6px}
+.agenda .text-btn,.review .text-btn,.log-line b{flex:none}
+.blank{text-align:center;margin:64px auto;color:var(--muted);max-width:360px}
+.blank>svg{width:34px;height:34px;margin-bottom:15px}
+.blank h2{justify-content:center;margin-bottom:8px;color:var(--text)}
+.blank button{color:var(--chart)}
+.toolbar{padding-bottom:16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.goal{padding:25px 0;border-bottom:1px solid var(--rule)}
+.goal p,.hint,.focus-totals{font-size:13px;color:var(--muted);margin:8px 0}
+.goal progress{width:100%;height:6px;margin:12px 0}
+.goal .row:last-child{font-size:13px;flex-wrap:wrap}
+.goal .row span{flex:1}
+.goal .row b{font-variant-numeric:tabular-nums}
+.goal h2,.goal span,.focus-page h2,.log-line>div{overflow-wrap:anywhere;min-width:0}
+.dial{width:min(234px,90%);margin:28px auto;aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:conic-gradient(var(--yellow) var(--fill),var(--soft) 0);position:relative;isolation:isolate}
+.dial:before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg);z-index:-1}
+.dial strong{font-size:clamp(35px,4vw,50px);font-weight:580;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.timer-buttons{justify-content:center;margin:16px auto;flex-wrap:wrap;gap:7px}
+.timer-buttons input{width:70px;padding:6px 8px}
+.timer-buttons button[aria-pressed=true],.prompts button:hover{background:var(--tint);color:var(--text)}
+.start-focus{width:100%;height:40px;margin:4px 0}
+.focus-page section{min-width:0}
+.focus-page .add{padding-top:0}
+.focus-totals{justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.focus-totals b{color:var(--text);margin-left:6px}
+.log-line{justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--rule)}
+.log-line>div{flex:1}
+.log-line small,.result small{display:block;color:var(--muted)}
+.confirm-box{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:15px 18px;gap:15px;box-shadow:0 5px 20px #0003;background:var(--card);border:1px solid var(--border);border-radius:10px;max-width:94vw;width:max-content;z-index:3}
+.clock-link{font-variant-numeric:tabular-nums;color:var(--chart);font-weight:600}
+.reminder{padding:9px var(--pad);background:var(--tint);font-size:13px}
+.reminder button:first-of-type{overflow-wrap:anywhere;text-align:left;font-weight:550}
+.finder{margin:18px 0}
+.result{display:flex;gap:11px;width:100%;padding:10px;text-align:left;border-radius:5px}
+.result:hover,.result:focus-visible,.prompts button{background:var(--soft)}
+.result span{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.result>svg{color:var(--muted)}
+.journal-search{margin:14px 0 0}
+.history .journal-search button{width:36px;padding:6px;justify-content:center;border:0}
+.history .journal-search button svg:first-child{width:18px;height:18px;color:var(--muted)}
+.prompts{gap:6px;flex-wrap:wrap}
+.prompts button{font-size:12px}
+.checkin>.row{border-bottom:1px solid var(--border);padding-bottom:6px}
+.checkin .row h2{border:0;padding:0}
+.review{margin-top:13px}
+.review h3{font-size:14px;margin:11px 0 0;font-weight:550}
+.review .breakdown{padding:13px 0}
+@media(max-height:800px){
+  nav button,.preferences button{height:32px}
+  .smallcal{margin-block:12px;padding-top:10px}
+  .minigrid{margin-top:7px}
+  .brand{margin-bottom:15px}
+}
+@media(max-width:740px){
+  .filters{display:grid;grid-template-columns:1fr 1fr}
+  .filters .search{grid-column:span 2;width:100%}
+  .filters select{width:100%;font-size:12px}
+  .quantity.habitcheck{font-size:10px}
+  .field-pair input,.step-line input,.timer-buttons input{font-size:16px}
+  .field-pair input[type=date],.field-pair input[type=time]{font-size:13px}
+  .journal-search input{font-size:16px}
+  .history .journal-search button{flex:none}
+  .topinner .preview-label{display:none}
+  .topinner .clock-link{font-size:12px;gap:4px}
+  .clock-link svg{display:none}
+  .segmented button{padding:5px 7px;font-size:12px}
+  .agenda .text-btn{font-size:11px;padding:5px}
+  .task-meta{flex-wrap:wrap}
+  .reminder{padding-block:11px}
+}
+@media(max-width:390px){
+  .toolbar .primary{width:100%}
+  .topinner.member:has(.clock-link) .crumb{display:none}
+  .topinner .login{padding-inline:3px}
+  .habitcheck.quantity{font-size:9px}
+  .dialogbody{padding:18px}
+  .actions{gap:12px}
+  .actions .icon{width:24px}
+}

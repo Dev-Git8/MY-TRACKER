@@ -157,6 +157,18 @@ test('future tasks can be scheduled and edited but cannot be completed until loc
     assert.equal((await save(3)).status,200)
   } finally {now=start}
 })
+test('server blocks future checklist progress, habit counts, and focus logs without changing the revision',async()=>{
+  const {cookie}=await signup('activity-test@example.com')
+  const {user}=await session(cookie)
+  const day='2026-12-22'
+  const h={id:'h',title:'Read',icon:'Book',start:day,schedule:[{from:day,mask:'1111111',target:3}],days:[]}
+  const t={id:'t',title:'Book',category:'Study',day,done:false,steps:[{title:'Intro',done:true}]}
+  const save=planner=>call('planner',{planner:{...empty(),...planner},revision:0,timeZone:'UTC'},cookie,{'x-daybook-user':user.id})
+  for(const invalid of [{habits:[{...h,days:[day]}]},{habits:[{...h,progress:{[day]:1}}]},{tasks:[t]},
+    {sessions:[{id:'s',title:'Reading',day,minutes:25}]}])assert.equal((await save(invalid)).status,400)
+  assert.equal((await session(cookie)).revision,0)
+  assert.equal((await save({habits:[h],sessions:[{id:'s',title:'Reading',day:'2026-12-21',minutes:25}]})).status,200)
+})
 test('JWT cookie expires exactly one week after login, logout immediately revokes it',async()=>{
   const first=await signup('week@example.com')
   assert.match(first.raw,/HttpOnly/)

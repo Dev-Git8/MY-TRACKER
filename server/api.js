@@ -3,7 +3,7 @@ import {promisify} from 'node:util'
 import {parse,serialize} from 'cookie'
 import {SignJWT,jwtVerify} from 'jose'
 import isEmail from 'validator/lib/isEmail.js'
-import {empty,readBackup,changesFutureJournal,completedEarly} from '../src/model.js'
+import {empty,readBackup,changesFutureJournal,completedEarly,futureLogs} from '../src/model.js'
 
 const week=7*24*3600
 const conflict='Your planner changed in another window. Export unsaved edits before reloading.'
@@ -160,11 +160,22 @@ export function createApi({db,secret,origin,mail,clock=()=>Math.floor(Date.now()
       const today=localDay(now,timeZone)
       if(planner.tasks.some(task=>completedEarly(task,today)))
         fail(400,'You can complete a task on its scheduled date or later.')
-      if(Object.keys(planner.entries).some(day=>day>today)){
-        const saved=await one("SELECT planner->'entries' AS entries FROM daybook_users WHERE id=$1 AND revision=$2",[user.id,revision])
+      if(Object.keys(planner.entries).some(day=>day>today)||futureLogs(planner,today)){
+        const saved=await one("SELECT planner FROM daybook_users WHERE id=$1 AND revision=$2",[user.id,revision])
         if(!saved) fail(409,conflict)
-        if(changesFutureJournal(saved.entries,planner.entries,today))
+        const previous=saved.planner
+        if(changesFutureJournal(previous.entries,planner.entries,today))
           fail(400,'Journal entries and moods are only available for today or earlier.')
+        for(const h of planner.habits){
+          const old=previous.habits.find(p=>p.id===h.id)
+          if(h.days.some(d=>d>today&&!old?.days.includes(d))||
+            Object.entries(h.progress||{}).some(([d,n])=>d>today&&old?.progress?.[d]!==n))
+            fail(400,'You can only log habits for today or earlier.')
+        }
+        for(const s of planner.sessions||[]){
+          if(s.day>today&&!previous.sessions?.some(old=>old.id===s.id&&old.day===s.day&&old.minutes===s.minutes&&old.title===s.title))
+            fail(400,'You can only log focus time for today or earlier.')
+        }
       }
       const result=await one(`UPDATE daybook_users u SET planner=$1,revision=revision+1
         WHERE id=$2 AND revision=$3 AND EXISTS(SELECT 1 FROM daybook_sessions s

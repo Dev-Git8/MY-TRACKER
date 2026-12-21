@@ -1,0 +1,46 @@
+import {test,before,after} from 'node:test'
+import assert from 'node:assert/strict'
+import React from 'react'
+import {renderToStaticMarkup} from 'react-dom/server'
+import {createServer} from 'vite'
+import {empty,samples,today} from '../src/model.js'
+
+let server,App,pages
+before(async()=>{
+  server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
+  const ui=await server.ssrLoadModule('/src/main.jsx')
+  App=ui.App
+  pages=Object.keys(ui.pages)
+})
+after(async()=>{await server?.close()})
+function render(planner,initialPage,initialDialog=null){
+  const account={session:{user:planner?{id:'test',email:'test@example.com'}:null,planner,revision:0}}
+  return renderToStaticMarkup(React.createElement(App,{account,initialPage,initialDialog}))
+}
+const day=today()
+const planner=samples(day)
+planner.goals=[{id:'g',title:'Read more',type:'Tasks',target:5,value:0,start:day,end:day}]
+planner.sessions=[{id:'s',title:'Deep work',day,minutes:30}]
+planner.timer={duration:25,title:'Test timer',ends:null,remaining:900000,break:false}
+planner.habits[0].schedule=[{from:day,mask:'1111111',target:5}]
+
+test('the preview, a blank account and a populated account render every workspace page',()=>{
+  for(const data of [null,empty(),planner]){
+    for(const page of pages){
+      const html=render(data,page)
+      assert.match(html,/<main/)
+      assert.match(html,/<h1/)
+      assert.ok(!html.includes('NaN'),page)
+      if(!data)assert.ok(!html.includes('Deep work'))
+    }
+  }
+  assert.match(render(planner,'Focus'),/Test timer/)
+  assert.match(render(planner,'Goals'),/Read more/)
+  assert.match(render(planner,'Analytics'),/30 min/)
+})
+test('editors, settings, search and the habit counter render against existing planners',()=>{
+  for(const dialog of [{kind:'task'},{kind:'task',item:planner.tasks[0]},{kind:'habit'},{kind:'habit',item:planner.habits[0]},
+    {kind:'settings'},{kind:'find'},{kind:'goal'},{kind:'session'},{kind:'count',item:planner.habits[0],date:day}]){
+    assert.match(render(planner,'Dashboard',dialog),/<dialog/)
+  }
+})
