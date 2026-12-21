@@ -96,6 +96,35 @@ test('journal saves respect local midnight and allow future tasks without changi
   assert.equal((await save(3,planner,'America/New_York')).status,400)
   assert.equal((await session(cookie)).planner.entries[day].text,'New day')
 })
+test('future tasks can be scheduled and edited but cannot be completed until local midnight',async()=>{
+  const {cookie}=await signup('tasks@example.com')
+  const {user}=await session(cookie)
+  const planner=empty()
+  const task={id:'schedule',title:'Plan',category:'Study',day:'2026-12-22',done:false}
+  planner.tasks.push(task)
+  const save=revision=>call('planner',{planner,revision,timeZone:'America/New_York'},cookie,{'x-daybook-user':user.id})
+  const start=now
+  try {
+    now=Date.parse('2026-12-22T04:59:59Z')/1000
+    task.done=true
+    assert.equal((await save(0)).status,400)
+    task.done=false
+    assert.equal((await save(0)).status,200)
+    task.title='Study'
+    assert.equal((await save(1)).status,200)
+    task.done=true
+    assert.equal((await save(2)).status,400)
+    const saved=await session(cookie)
+    assert.equal(saved.revision,2)
+    assert.deepEqual(saved.planner.tasks,[{...task,done:false}])
+    now++
+    assert.equal((await save(2)).status,200)
+    task.day='2026-12-23'
+    assert.equal((await save(3)).status,400)
+    task.done=false
+    assert.equal((await save(3)).status,200)
+  } finally {now=start}
+})
 test('JWT cookie expires exactly one week after login, logout immediately revokes it',async()=>{
   const first=await signup('week@example.com')
   assert.match(first.raw,/HttpOnly/)

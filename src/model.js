@@ -28,6 +28,12 @@ export const symbols = ['Water','Book','Exercise','Meditation','Sleep','Walk','C
 export const moods = ['Awful','Bad','Okay','Good','Great']
 export const active = (habit,day) => habit.start <= day && (!habit.end || day <= habit.end)
 export const percent = (n,total) => total ? Math.round(100*n/total) : 0
+export const completedEarly = (task,now) => task.done && task.day>now
+// Rescheduling, older planners and restored backups can carry a check into the future.
+export function reopenFutureTasks(data,now) {
+  if(!data.tasks.some(task=>completedEarly(task,now)))return data
+  return {...data,tasks:data.tasks.map(task=>completedEarly(task,now)?{...task,done:false}:task)}
+}
 export function tasksForDay(tasks,day,filter='All tasks',search='') {
   const query=search.trim().toLowerCase()
   return tasks.filter(task=>task.day===day

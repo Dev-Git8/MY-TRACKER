@@ -1,6 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calendar,week,move,month,monthShift,empty,stats,streak,samples,clearSamples,readBackup,loadPlanner,activityHistory,tasksForDay} from '../src/model.js'
+import {calendar,week,move,month,monthShift,empty,stats,streak,samples,clearSamples,readBackup,loadPlanner,activityHistory,tasksForDay,reopenFutureTasks} from '../src/model.js'
+
+test('future plans leave streaks and analytics unchanged until their scheduled day',()=>{
+  const now='2026-12-21',tomorrow=move(now,1),days=month(now)
+  const data=empty()
+  data.tasks=[{id:'1',title:'Today',category:'Work',day:now,done:true}]
+  const baseline=stats(data,days,now),history=activityHistory(data,now)
+  const future={id:'2',title:'Tomorrow',category:'Work',day:tomorrow,done:false}
+  data.tasks.push(future)
+  for(const done of [false,true]){
+    future.done=done
+    assert.deepEqual(stats(data,days,now),baseline)
+    assert.deepEqual(activityHistory(data,now),history)
+  }
+  const restored=reopenFutureTasks(readBackup(JSON.stringify(data)),now)
+  assert.deepEqual(restored.tasks.map(t=>t.done),[true,false])
+  assert.equal(tasksForDay(restored.tasks,tomorrow,'Open').length,1)
+  assert.equal(stats(restored,days,tomorrow).rate,50)
+  assert.equal(activityHistory(restored,tomorrow).current,1)
+  restored.tasks[1].done=true
+  assert.equal(reopenFutureTasks(restored,tomorrow),restored)
+  assert.equal(stats(restored,days,tomorrow).rate,100)
+  assert.equal(activityHistory(restored,tomorrow).current,2)
+})
 
 test('task lists, searches and status filters never include another day',()=>{
   const day='2026-12-21'

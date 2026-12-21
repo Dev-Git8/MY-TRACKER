@@ -93,7 +93,9 @@ main{padding-block:28px 48px}
 .taskrow{min-height:46px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--rule);padding:5px 0}
 .tick{width:19px;height:19px;border-radius:6px;border:1.5px solid #b9b8af;flex-shrink:0}
 .tick[aria-checked=true],.habitcheck[aria-checked=true]{background:var(--yellow);color:#24231f;border-color:var(--yellow)}
-.tick:hover,.habitcheck:enabled:hover{box-shadow:0 0 0 3px var(--tint)}
+.tick:enabled:hover,.habitcheck:enabled:hover{box-shadow:0 0 0 3px var(--tint)}
+.tick:disabled{border:0;color:var(--muted);opacity:1;cursor:not-allowed}
+.task-unlock{margin:16px 0 6px}
 .tick svg,.habitcheck svg{stroke-width:2.7;width:15px;height:15px}
 .taskname{align-items:flex-start;text-align:left;flex:1;min-width:0;padding:6px 0;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere}
 .taskname span{max-width:100%}

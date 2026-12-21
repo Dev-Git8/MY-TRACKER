@@ -7,6 +7,7 @@ Daybook is a browser planner with a Node account server. Visitors can explore sa
 - Install Node.js 22 or 24. Run `npm ci`, `npm run build`, then `npm start` from the project directory. Open [Daybook](http://localhost:4173/). Keep the server running while using the app. Opening the HTML file directly cannot authenticate users.
 - For development, run `npm run dev` instead of `npm start`. Run only one process against the local database at a time.
 - Choose a date to see just that day’s tasks. Search and status filters apply to that day. You can plan future tasks and click a task or habit name to edit or delete it.
+- Future tasks unlock at local midnight on their scheduled day. They stay out of streaks and analytics until then. Moving a completed task into the future reopens it.
 - Journal entries and mood check-ins are available for today and past dates in your local time zone. Any previously saved future entries appear when their date arrives.
 - Use the arrows beside **Today** to switch days, weeks in Habits, or months in Calendar and Analytics.
 - Black and yellow dark mode is the default. Toggle **Dark mode** in the sidebar to save a different preference. On narrow screens, open the menu in the upper left.

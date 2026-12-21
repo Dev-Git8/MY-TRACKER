@@ -5,7 +5,7 @@ import {
   Settings, PanelLeft, Plus, ChevronLeft, ChevronRight, ChevronDown, Check, X, Trash2,
   Droplets, Dumbbell, Leaf, Bed, Footprints, Coffee, Heart, Sun, Music, GraduationCap,
   Star, Smile, PenLine, Download, Upload, Search, Flame, Menu,
-  CalendarCheck, MoreHorizontal, NotebookPen, Archive, RotateCcw, LogOut
+  CalendarCheck, MoreHorizontal, NotebookPen, Archive, RotateCcw, LogOut, LockKeyhole
 } from 'lucide-react'
 import {today, dateLabel, format, move, monthShift, week, month, calendar, categories,
   symbols, moods, active, percent, stats, streak, clearSamples, readBackup, tasksForDay, changesFutureJournal} from './model'
@@ -100,12 +100,17 @@ function Banner(){
   </section>
 }
 function TaskRow({task,showDate}){
-  const {open,data,update}=useBook()
+  const {open,data,update,now}=useBook()
+  const locked=task.day>now
   function toggle(){
+    if(task.day>today())return
     update({...data,tasks:data.tasks.map(t=>t.id===task.id?{...t,done:!t.done,sample:false}:t)})
   }
   return <div className={'taskrow '+(task.done?'done':'')}>
-    <button role="checkbox" className="tick" aria-label={task.title} aria-checked={task.done} onClick={toggle}>{task.done&&<Check/>}</button>
+    <button role="checkbox" className="tick" aria-label={task.title} aria-checked={task.done} disabled={locked}
+      title={locked?'Available on '+dateLabel(task.day):undefined} onClick={toggle}>
+      {locked?<LockKeyhole/>:task.done&&<Check/>}
+    </button>
     <button className="taskname" onClick={()=>open({kind:'task',item:task})}>
       <span>{task.title}</span>{showDate&&<small>{dateLabel(task.day)}</small>}
     </button>
@@ -129,7 +134,8 @@ function Tasks({full=false}){
     </div>
     {full&&<div className="filters"><label className="search"><Search/><input type="search" placeholder="Search tasks" value={search} onChange={e=>setSearch(e.target.value)}/></label>
       <select aria-label="Filter tasks" value={filter} onChange={e=>setFilter(e.target.value)}>{['All tasks','Open','Completed'].map(s=><option key={s}>{s}</option>)}</select></div>}
-    <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>
+    {day>now ? !!tasks.length&&<small className="task-unlock">You can check off these tasks starting {dateLabel(day)}.</small>
+      : <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>}
     {tasks.map(t=><TaskRow key={t.id} task={t} showDate={full}/>)}
     {!tasks.length&&<p className="empty">{search.trim()||filter!=='All tasks'?'No matching tasks for this day.':'No tasks planned for this day.'}</p>}
     {full&&<button className="add" onClick={()=>open({kind:'task'})}><Plus/>Add task</button>}
@@ -336,6 +342,7 @@ function Editor({kind,item}){
     <form onSubmit={save}>
       <label>{task?'Task name':'Habit name'}<input required maxLength={task?150:48} placeholder={task?'What needs to get done?':'e.g. Morning walk'} {...field('title')}/></label>
       <label>{task?'Date':'Start date'}<input required type="date" min="1000-01-01" max={task?'9999-12-31':[...values.days,values.end||'9999-12-31'].sort()[0]} {...field(task?'day':'start')}/></label>
+      {task&&item?.done&&values.day>now&&<small>Moving this task to a future date will reopen it.</small>}
       {task?<label>Category<select {...field('category')}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>:
         <><div className="symbolset">{symbols.map((name,i)=>{
           const Icon=icons[i]
@@ -409,8 +416,10 @@ function App({account}){
       if(now!==date){setNow(date);setDay(d=>d===now?date:d)}
     }
     const id=setInterval(refresh,30000)
+    const midnight=new Date().setHours(24,0,0,0)
+    const rollover=setTimeout(refresh,Math.max(0,midnight-Date.now()))
     window.addEventListener('focus',refresh)
-    return ()=>{clearInterval(id);window.removeEventListener('focus',refresh)}
+    return ()=>{clearInterval(id);clearTimeout(rollover);window.removeEventListener('focus',refresh)}
   },[now])
   React.useLayoutEffect(()=>{
     document.documentElement.classList.toggle('dark',data.dark)

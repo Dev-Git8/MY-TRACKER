@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Eye,EyeOff,X,ArrowRight} from 'lucide-react'
 import {Logo} from './Scenery'
-import {samples,today} from './model'
+import {samples,today,reopenFutureTasks} from './model'
 import './account.css'
 
 const filesOnly=location.protocol==='file:'
@@ -140,7 +140,7 @@ export function Account({children}) {
 // Serialize writes. A newer edit can replace a queued snapshot but never an in-flight write.
 export function usePlanner({session,expire,authenticate}) {
   const {user}=session
-  const [data,setData]=useState(()=>user?session.planner:samples(today()))
+  const [data,setData]=useState(()=>user?reopenFutureTasks(session.planner,today()):samples(today()))
   const [status,setStatus]=useState('')
   const [saving,setSaving]=useState(false)
   const revision=useRef(session.revision)
@@ -160,7 +160,7 @@ export function usePlanner({session,expire,authenticate}) {
         if(state.user?.id!==user.id)return expire()
         if(!pending.current&&!writing.current&&state.revision>revision.current){
           revision.current=state.revision
-          setData(state.planner)
+          setData(reopenFutureTasks(state.planner,today()))
         }
       } catch { /* Retain the loaded view until the next request. */ }
     }
@@ -203,8 +203,9 @@ export function usePlanner({session,expire,authenticate}) {
       else authenticate('signup')
       return
     }
-    setData(next)
-    pending.current=next
+    const planner=reopenFutureTasks(next,today())
+    setData(planner)
+    pending.current=planner
     flush()
   }
   async function logout() {
