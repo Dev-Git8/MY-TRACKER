@@ -10,7 +10,8 @@ import {
 import {today, dateLabel, format, move, monthShift, week, month, calendar, categories,
   symbols, moods, active, percent, stats, streak, clearSamples, readBackup, tasksForDay, changesFutureJournal} from './model'
 import {Account,usePlanner} from './Account'
-import {Logo,Scenery} from './Scenery'
+import {Logo} from './Scenery'
+import Cover from './Cover'
 import Streak from './Streak'
 import './style.css'
 
@@ -415,7 +416,7 @@ function Preferences({kind}){
 }
 function App({account}){
   const {session:{user},authenticate}=account
-  const {data,update,saving,status,flush,logout}=usePlanner(account)
+  const {data,update,saving,status,flush,logout,cover,saveCover}=usePlanner(account)
   const [page,setPage]=useState('Dashboard')
   const [now,setNow]=useState(today)
   const [day,setDay]=useState(now)
@@ -450,7 +451,7 @@ function App({account}){
       <Sidebar/>
       <div className="workspace">
         <Header/>
-        {page==='Dashboard'&&<Scenery/>}
+        {page==='Dashboard'&&<Cover {...{cover,saveCover,user,authenticate}}/>}
         <main className={page==='Dashboard'?'home':''}>
           {status&&<p role="alert">Changes unsaved. {status} <button className="auth-link" onClick={flush}>Retry</button></p>}
           {page==='Dashboard'?<>

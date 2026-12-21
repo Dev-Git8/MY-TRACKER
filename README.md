@@ -14,6 +14,8 @@ Daybook is a browser planner with a Node account server. Visitors can explore sa
 - Complete a task or check off a habit to extend your daily streak. The dashboard shows your current streak and all-time best. Hover or focus a square to see the number of completions, then select it to open that date. The heatmap includes the sample data until you clear it.
 - Use **Journal** for mood check-ins and notes, and **Analytics** for the detailed activity graph.
 - Add your name in **Settings** to personalize the greeting.
+- On the Dashboard, hover over the cover or tap **Change cover** on mobile. Choose **Upload image** or drop a JPG, PNG or WebP file (up to 15 MB) onto the cover. Drag the preview or use the arrow keys, then choose **Save cover**. Use **Reposition** or **Restore default** to change it later.
+- The browser resizes and converts the photo to JPEG before saving it. The cover and its position belong to your account and stay separate from planner backups. Restoring a planner backup leaves your cover unchanged.
 
 Each day’s activity percentage counts completed tasks and habit check-ins divided by the tasks and active habits for that day. A day with no items shows zero. Monthly totals exclude future dates. Streaks stay active through today if you checked in yesterday.
 

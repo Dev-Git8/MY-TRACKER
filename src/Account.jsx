@@ -9,11 +9,12 @@ const resetToken=new URLSearchParams(location.hash.slice(1)).get('reset')
 if(resetToken!==null) history.replaceState(null,'',location.pathname)
 const events=!filesOnly && 'BroadcastChannel' in window?new BroadcastChannel('daybook-session'):null
 
-async function request(action,body,user) {
+async function request(action,body,user,coverRevision) {
   const response=await fetch('/api/'+action,{
-    method:action==='planner'?'PUT':body?'POST':'GET',
+    method:action==='planner'||action==='cover'?'PUT':body?'POST':'GET',
     credentials:'same-origin',cache:'no-store',
-    headers:{...(body&&{'Content-Type':'application/json'}),...(user&&{'X-Daybook-User':user.id})},
+    headers:{...(body&&{'Content-Type':'application/json'}),...(user&&{'X-Daybook-User':user.id}),
+      ...(coverRevision!=null&&{'X-Cover-Revision':String(coverRevision)})},
     body:body?JSON.stringify(body):undefined
   })
   if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('Daybook needs its account server. Run npm start in the project folder.')
@@ -144,20 +145,27 @@ export function usePlanner({session,expire,authenticate}) {
   const [status,setStatus]=useState('')
   const [saving,setSaving]=useState(false)
   const revision=useRef(session.revision)
+  const [cover,setCover]=useState(session.cover)
+  const coverRevision=useRef(session.coverRevision)
+  const uploading=useRef(false)
   const pending=useRef(null)
   const writing=useRef(null)
   const alive=useRef(true)
   useEffect(()=>{
     if(!user)return
     function beforeUnload(event) {
-      if(pending.current||writing.current){event.preventDefault();event.returnValue=true}
+      if(pending.current||writing.current||uploading.current){event.preventDefault();event.returnValue=true}
     }
     async function sync(){
       if(document.hidden||pending.current||writing.current)return
       try {
-        const state=await request('session')
+        const state=await request('session',undefined,user,coverRevision.current)
         if(!alive.current)return
         if(state.user?.id!==user.id)return expire()
+        if(state.coverRevision>coverRevision.current){
+          coverRevision.current=state.coverRevision
+          setCover(state.cover)
+        }
         if(!pending.current&&!writing.current&&state.revision>revision.current){
           revision.current=state.revision
           setData(reopenFutureTasks(state.planner,today()))
@@ -208,6 +216,20 @@ export function usePlanner({session,expire,authenticate}) {
     pending.current=planner
     flush()
   }
+  async function saveCover(next) {
+    if(!user||uploading.current)throw new Error('Please wait before saving your cover.')
+    uploading.current=true
+    try {
+      const result=await request('cover',{cover:next,revision:coverRevision.current},user)
+      if(alive.current&&result.revision>coverRevision.current){
+        coverRevision.current=result.revision
+        setCover(next)
+      }
+    } catch(error) {
+      if(alive.current&&error.status===401)expire()
+      throw error
+    } finally {uploading.current=false}
+  }
   async function logout() {
     if(!(await flush())&&!window.confirm('Your edits could not be saved. Log out and discard unsaved changes?'))return
     try{await request('logout',{},user)}
@@ -216,5 +238,5 @@ export function usePlanner({session,expire,authenticate}) {
     events?.postMessage('changed')
     location.reload()
   }
-  return {data,update,status,saving,flush,logout}
+  return {data,update,status,saving,flush,logout,cover,saveCover}
 }

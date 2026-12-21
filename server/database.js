@@ -24,6 +24,9 @@ const schema = `
     expires bigint NOT NULL
   );
   CREATE INDEX IF NOT EXISTS attempt_expiry ON daybook_attempts(expires);
+  ALTER TABLE daybook_users
+    ADD COLUMN IF NOT EXISTS cover jsonb,
+    ADD COLUMN IF NOT EXISTS cover_revision integer NOT NULL DEFAULT 0;
 `
 
 export async function connect(url, directory) {
@@ -32,8 +35,10 @@ export async function connect(url, directory) {
     pool.on('error', () => console.error('A PostgreSQL connection closed unexpectedly.'))
     // An already provisioned production database only needs a read/write role.
     const {rows}=await pool.query(`SELECT to_regclass('public.daybook_users') AS users,
-      to_regclass('public.daybook_sessions') AS sessions, to_regclass('public.daybook_attempts') AS attempts`)
-    if(!rows[0].users || !rows[0].sessions || !rows[0].attempts) await pool.query(schema)
+      to_regclass('public.daybook_sessions') AS sessions, to_regclass('public.daybook_attempts') AS attempts,
+      (SELECT count(*) FROM information_schema.columns WHERE table_schema='public'
+        AND table_name='daybook_users' AND column_name IN ('cover','cover_revision')) AS cover_columns`)
+    if(!rows[0].users || !rows[0].sessions || !rows[0].attempts || Number(rows[0].cover_columns)!==2) await pool.query(schema)
     return {query: (sql,params)=>pool.query(sql,params), close:()=>pool.end()}
   }
   const {PGlite} = await import('@electric-sql/pglite')

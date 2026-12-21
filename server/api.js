@@ -31,6 +31,19 @@ function validPassword(password) {
   if(typeof password!=='string'||password.length<12||password.length>128||!password.trim())
     fail(400,'Use a password with 12 to 128 characters.')
 }
+function validateCover(cover) {
+  if(cover===null)return null
+  const {image,x,y}=cover??{}
+  if(![x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=100))
+    fail(400,'Invalid cover position.')
+  // The browser decodes and re-encodes uploads. Never render a supplied URL or SVG.
+  if(typeof image!=='string'||image.length>1024*1024||!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image))
+    fail(400,'Invalid cover image.')
+  const bytes=Buffer.from(image,'base64')
+  if(bytes.length<32||bytes.toString('base64')!==image||bytes.readUInt16BE(bytes.length-2)!==0xffd9)
+    fail(400,'Invalid cover image.')
+  return JSON.stringify({image,x,y})
+}
 async function readJson(req,limit) {
   if(req.headers['content-type']?.split(';')[0]!=='application/json') fail(415,'Expected JSON.')
   const chunks=[]
@@ -95,10 +108,14 @@ export function createApi({db,secret,origin,mail,clock=()=>Math.floor(Date.now()
         typ:'JWT',requiredClaims:['sub','jti','exp','iat'],maxTokenAge:week,currentDate:new Date(now*1000)})
       claims=result.payload
     } catch {return null}
-    return one(`SELECT u.id,u.email,s.id AS sid,s.expires ${withData?',u.revision,u.planner':''}
+    const fields=withData?`,u.revision,u.planner,u.cover_revision,
+      CASE WHEN u.cover_revision::text=$4 THEN NULL ELSE u.cover END AS cover`:''
+    const params=[claims.jti,claims.sub,now]
+    if(withData)params.push(req.headers['x-cover-revision']??null)
+    return one(`SELECT u.id,u.email,s.id AS sid,s.expires ${fields}
       FROM daybook_sessions s JOIN daybook_users u ON u.id=s.owner
       WHERE s.id=$1 AND s.owner=$2 AND s.auth_version=u.auth_version AND s.expires>$3`,
-      [claims.jti,claims.sub,now])
+      params)
   }
 
   async function handle(req,res) {
@@ -112,12 +129,12 @@ export function createApi({db,secret,origin,mail,clock=()=>Math.floor(Date.now()
       const state=await session(req,now,true)
       if(!state) return {user:null}
       return {user:{id:state.id,email:state.email},expires:Number(state.expires),
-        revision:state.revision,planner:state.planner}
+        revision:state.revision,planner:state.planner,cover:state.cover,coverRevision:state.cover_revision}
     }
-    const allowed=path==='/api/planner'?'PUT':'POST'
+    const allowed=path==='/api/planner'||path==='/api/cover'?'PUT':'POST'
     if(req.method!==allowed) fail(405,'Method not allowed.')
     if(req.headers.origin!==(localAlias?'http://'+req.headers.host:origin)) fail(403,'Invalid origin.')
-    if(path==='/api/logout'||path==='/api/planner'){
+    if(path==='/api/logout'||path==='/api/planner'||path==='/api/cover'){
       const user=await session(req,now)
       if(!user) fail(401,'Your session ended. Sign in again.')
       if(req.headers['x-daybook-user']!==user.id) fail(401,'The signed-in account changed.')
@@ -125,6 +142,16 @@ export function createApi({db,secret,origin,mail,clock=()=>Math.floor(Date.now()
         await db.query('DELETE FROM daybook_sessions WHERE id=$1',[user.sid])
         res.setHeader('Set-Cookie',cookie('',0))
         return {ok:true}
+      }
+      if(path==='/api/cover'){
+        const {cover,revision}=await readJson(req,1024*1024+1024)
+        if(!Number.isSafeInteger(revision)||revision<0)fail(400,'Invalid cover version.')
+        const result=await one(`UPDATE daybook_users u SET cover=$1,cover_revision=cover_revision+1
+          WHERE id=$2 AND cover_revision=$3 AND EXISTS(SELECT 1 FROM daybook_sessions s
+            WHERE s.id=$4 AND s.owner=u.id AND s.auth_version=u.auth_version AND s.expires>$5)
+          RETURNING cover_revision AS revision`,[validateCover(cover),user.id,revision,user.sid,clock()])
+        if(!result)fail(409,'Your cover changed in another window. Reload to see it before editing.')
+        return result
       }
       const {planner,revision,timeZone}=await readJson(req,4*1024*1024)
       if(!Number.isSafeInteger(revision)||revision<0) fail(400,'Invalid planner version.')

@@ -43,7 +43,7 @@ after(async()=>{
 })
 async function call(endpoint,body,cookie='',headers={}) {
   const result=await fetch(origin+'/api/'+endpoint,{
-    method:endpoint==='planner'?'PUT':body?'POST':'GET',
+    method:endpoint==='planner'||endpoint==='cover'?'PUT':body?'POST':'GET',
     headers:{origin,'content-type':'application/json',cookie,...headers},body:JSON.stringify(body)
   })
   const raw=result.headers.get('set-cookie')||''
@@ -73,6 +73,38 @@ test('separate planners, account change protection and concurrent edits',async()
   assert.deepEqual((await session(b.cookie)).planner,empty())
   assert.equal((await call('signup',{email:urlEmail.toUpperCase(),password})).status,409)
   assert.equal((await call('login',{email:urlEmail,password:'invalid'})).status,401)
+})
+test('cover uploads, repositioning and resets are private and independent of the planner',async()=>{
+  const a=await signup('cover-a@example.com'),b=await signup('cover-b@example.com')
+  const first=await session(a.cookie),second=await session(b.cookie)
+  const headers={'x-daybook-user':first.user.id}
+  const image='/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q=='
+  const cover={image,x:50,y:25}
+  const save={cover,revision:0}
+  assert.equal(first.cover,null)
+  assert.equal((await call('cover',save,'',headers)).status,401)
+  assert.equal((await call('cover',save,b.cookie,headers)).status,401)
+  assert.equal((await call('cover',save,a.cookie,{...headers,origin:'https://other.example'})).status,403)
+  for(const bad of [{...cover,x:-1},{...cover,y:105},{...cover,image:'https://example.com/test.png'},{...cover,image:'not an image'}]){
+    assert.equal((await call('cover',{cover:bad,revision:0},a.cookie,headers)).status,400)
+  }
+  assert.equal((await call('cover',save,a.cookie,headers)).status,200)
+  assert.equal((await call('cover',save,a.cookie,headers)).status,409)
+  assert.equal((await session(b.cookie)).cover,null)
+  assert.equal((await call('cover',{cover:{...cover,y:80},revision:0},b.cookie,{'x-daybook-user':second.user.id})).status,200)
+  assert.equal((await call('planner',{planner:{...empty(),name:'Sam'},revision:0},a.cookie,headers)).status,200)
+  const again=await call('login',{email:'cover-a@example.com',password})
+  assert.deepEqual((await session(again.cookie)).cover,cover)
+  const poll=await call('session',undefined,a.cookie,{'x-cover-revision':'1'})
+  assert.equal(poll.data.cover,null)
+  assert.equal(poll.data.coverRevision,1)
+  assert.equal((await call('cover',{cover:{...cover,y:15},revision:1},a.cookie,headers)).status,200)
+  assert.equal((await session(again.cookie)).cover.y,15)
+  assert.equal((await call('cover',{cover:null,revision:2},a.cookie,headers)).status,200)
+  const restored=await session(a.cookie)
+  assert.equal(restored.cover,null)
+  assert.equal(restored.planner.name,'Sam')
+  assert.equal((await session(b.cookie)).cover.y,80)
 })
 test('journal saves respect local midnight and allow future tasks without changing future notes',async()=>{
   const {cookie}=await signup('calendar@example.com')
