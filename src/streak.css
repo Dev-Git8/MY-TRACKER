@@ -2,8 +2,9 @@
   display: flex;
   align-items: center;
   gap: clamp(24px, 4vw, 60px);
-  margin-bottom: var(--gap);
-  padding-block: 18px;
+  margin-top: clamp(26px,4.7vh,48px);
+  border-top: 1px solid var(--border);
+  padding-top: clamp(22px,3.5vh,36px);
   --square: #edece6;
   --low: #fff2dd;
   --medium: #ffe6bf;
@@ -11,7 +12,7 @@
   --max: #ffbd79;
 }
 .dark .streak {
-  --square: #282827;
+  --square: #292a2d;
   --low: #39291d;
   --medium: #4f3019;
   --high: #683818;
@@ -20,16 +21,16 @@
 .streak-summary {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-shrink: 0;
 }
 .streak-summary h2 {
-  font-size: clamp(23px,2.1vw,31px);
+  font-size: 19px;
   line-height: 1.25;
 }
-.streak-summary p { color: var(--muted); font-size: 13px; margin-top: 5px }
+.streak-summary p { color: var(--muted); font-size: 12px; margin-top: 4px }
 .streak-summary b { margin-left: 4px; color: var(--text); font-weight: 550 }
-.fire { width: clamp(50px,4.8vw,68px); overflow:visible; filter:drop-shadow(0 1px 13px #ff9a0030) }
+.fire { width: 36px; overflow:visible }
 .fire path { transform-origin:32px 73px }
 .blaze { animation:burn 1.43s ease-in-out infinite }
 .heart { animation:burn .97s ease-in-out infinite reverse }
@@ -80,7 +81,7 @@
   flex:1;
   gap:9px;
   min-width:0;
-  --cell:16px;
+  --cell:12px;
   --space:3px;
   color:var(--muted);
   font-size:11px;
@@ -104,7 +105,7 @@
 .daylabels span:nth-child(1) { grid-row:2 }
 .daylabels span:nth-child(2) { grid-row:4 }
 .daylabels span:nth-child(3) { grid-row:6 }
-.heatday { position:relative; border-radius:3px; background:var(--square) }
+.heatday { position:relative; border-radius:2px; background:var(--square) }
 .heatday[data-level="1"] { background:var(--low) }
 .heatday[data-level="2"] { background:var(--medium) }
 .heatday[data-level="3"] { background:var(--high) }
@@ -128,17 +129,13 @@
 .heatday:is(:hover,:focus-visible) { outline:2px solid var(--text); outline-offset:1px }
 .heatday:is(:hover,:focus-visible) .heatinfo { display:block }
 .dashboard .taskrow:last-child { border-bottom:0 }
-@media (min-width:741px) {
-  main .banner { padding-block:23px 26px; min-height:clamp(120px,10vw,160px) }
-  main .banner h1 { font-size:clamp(31px,3vw,45px) }
-  main .banner p { margin-top:9px; font-size:15px }
-  main .landscape { width:min(100%,950px); left:auto; right:0 }
+@media (min-width:741px) and (max-height:760px) {
+  .card.streak { margin-top:22px; padding-top:17px }
+  .heatmap { --cell:10px; --space:2px }
+  main.home { padding-bottom:15px }
 }
 @media (max-width:740px) {
-  .card.streak { flex-direction:column; gap:14px; align-items:stretch; padding-block:14px 18px }
-  .streak-summary { gap:9px }
-  .streak-summary h2 { font-size:22px }
-  .streak-summary p { margin-top:2px; font-size:12px }
-  .fire { width:43px }
-  .heatmap { --cell:14px }
+  .card.streak { flex-direction:column; gap:20px; align-items:stretch; padding-top:24px }
+  .streak-summary { gap:10px }
+  .fire { width:32px }
 }

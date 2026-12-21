@@ -1,9 +1,8 @@
 .account-status{display:grid;place-items:center;align-content:center;min-height:100vh;gap:16px;text-align:center;padding:20px}
 .account-status a{display:inline-flex;align-items:center;text-decoration:none}
-.preview-label,.avatar{color:var(--text);background:var(--tint);font-weight:600}
-.preview-label{padding:3px 10px;border-radius:20px;font-size:12px}
-.avatar{width:34px;height:34px;flex:none;border-radius:50%;font-size:14px}
-.login{font-weight:600;font-size:14px;padding:8px}
+.preview-label{color:var(--muted);font-size:12px;padding-left:12px;border-left:1px solid var(--border)}
+.avatar{width:29px;height:29px;flex:none;border-radius:50%;font-size:13px;font-weight:600;color:var(--text);background:var(--soft)}
+.login{font-weight:500;font-size:13px;padding:7px}
 .login:hover,.auth-link:hover,.profile button:hover{text-decoration:underline;text-underline-offset:3px}
 .profile{font-size:14px;padding:14px;background:var(--soft);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .profile button{font-weight:600;flex:none}
@@ -28,7 +27,7 @@
 .auth-link+.auth-link{margin-left:15px}
 .forgot{margin-top:11px;display:flex;margin-left:auto;font-size:13px}
 @media(max-width:740px){
-  .savehint,.visitor .navdate{display:none}
+  .savehint{display:none}
   .topinner.visitor{gap:10px}
   .topinner.member{gap:5px}
   .avatar{height:29px;width:29px}
@@ -37,7 +36,6 @@
 }
 @media(max-width:460px){
   .preview-label{display:none}
-  .topinner.member .navdate .icon{width:20px}
   .topinner.member .primary{font-size:0;padding:9px;gap:0}
   .auth-dialog input{font-size:16px}
 }

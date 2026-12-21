@@ -1,7 +1,7 @@
 import React, {useState, useEffect, useRef, useContext, createContext} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
-  LayoutDashboard, CalendarDays, SquareCheckBig, Sprout, BookOpen, ChartNoAxesColumn, Moon,
+  House, CalendarDays, SquareCheckBig, Sprout, BookOpen, ChartNoAxesColumn, Moon,
   Settings, PanelLeft, Plus, ChevronLeft, ChevronRight, ChevronDown, Check, X, Trash2,
   Droplets, Dumbbell, Leaf, Bed, Footprints, Coffee, Heart, Sun, Music, GraduationCap,
   Star, Smile, PenLine, Download, Upload, Search, Flame, Menu,
@@ -14,7 +14,7 @@ import {Logo,Scenery} from './Scenery'
 import Streak from './Streak'
 import './style.css'
 
-const pages = {'Dashboard':LayoutDashboard,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Journal':BookOpen,'Analytics':ChartNoAxesColumn}
+const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Journal':BookOpen,'Analytics':ChartNoAxesColumn}
 const icons=[Droplets,BookOpen,Dumbbell,Leaf,Bed,Footprints,Coffee,Heart,Sun,Music,GraduationCap,Star]
 const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const short = key=>format(key,{month:'short',day:'numeric'})
@@ -54,7 +54,7 @@ function Sidebar(){
       <button className="brand" onClick={()=>visit('Dashboard',today())}><Logo/>Daybook</button>
       <nav>
         <div className="eyebrow">Workspace</div>
-        {Object.entries(pages).map(([name,Icon])=><button className={page===name?'active':''}
+        {Object.entries(pages).map(([name,Icon])=><button className={page===name?'active':''} aria-current={page===name?'page':undefined}
           key={name} onClick={()=>visit(name)}><Icon/>{name}</button>)}
       </nav>
       <SmallCalendar/>
@@ -68,38 +68,50 @@ function Sidebar(){
   </>
 }
 function Header(){
-  const {page,now,day,visit,open,setMenu,setCollapsed,user,authenticate,saving}=useBook()
-  const byMonth=['Calendar','Analytics'].includes(page)
-  const byWeek=page==='Habits'
+  const {page,open,setMenu,setCollapsed,user,authenticate,saving}=useBook()
+  const PageIcon=pages[page]
   return <header><div className={'topinner '+(user?'member':'visitor')}>
     <IconButton label="Toggle sidebar" className="desktop" onClick={()=>setCollapsed(c=>!c)}><PanelLeft/></IconButton>
     <IconButton label="Open navigation" className="mobile" onClick={()=>setMenu(true)}><Menu/></IconButton>
-    <span className="divider"/><strong>{page}</strong>
+    <span className="divider"/><span className="crumb"><PageIcon/>{page}</span>
     {!user&&<span className="preview-label">Preview</span>}
     <div className="spacer"/>
     {saving&&<small className="savehint" role="status">Saving…</small>}
-    <div className="navdate">
-      <IconButton label="Previous period" onClick={()=>visit(page,byMonth?monthShift(day,-1):move(day,byWeek?-7:-1))}><ChevronLeft/></IconButton>
-      <button className="today" onClick={()=>visit(page,now)}>Today</button>
-      <IconButton label="Next period" onClick={()=>visit(page,byMonth?monthShift(day,1):move(day,byWeek?7:1))}><ChevronRight/></IconButton>
-    </div>
     {user?<><button className="primary" onClick={()=>open({kind:'task'})}><Plus/>New task</button>
       <button className="avatar" title={user.email} aria-label="Account settings" onClick={()=>open({kind:'settings'})}>{user.email[0].toUpperCase()}</button></>:
       <><button className="login" onClick={()=>authenticate('login')}>Log in</button>
       <button className="primary" onClick={()=>authenticate('signup')}>Sign up</button></>}
   </div></header>
 }
+function DateControls(){
+  const {day,now,visit,page}=useBook()
+  const byMonth=['Calendar','Analytics'].includes(page)
+  const byWeek=page==='Habits'
+  return <div className="navdate">
+      <IconButton label="Previous period" onClick={()=>visit(page,byMonth?monthShift(day,-1):move(day,byWeek?-7:-1))}><ChevronLeft/></IconButton>
+      <button className="today" onClick={()=>visit(page,now)}>Today</button>
+      <IconButton label="Next period" onClick={()=>visit(page,byMonth?monthShift(day,1):move(day,byWeek?7:1))}><ChevronRight/></IconButton>
+    </div>
+}
+function DatePicker({children}){
+  const {page,day,visit}=useBook()
+  return <label className="picker" title="Choose date">
+    {children}
+    <input type="date" aria-label="Choose date" value={day} onChange={e=>{if(e.target.value)visit(page,e.target.value)}}/>
+  </label>
+}
 function Banner(){
   const {day,now,data}=useBook()
   const hour=new Date().getHours()
   const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
-  return <section className="banner"><Scenery/>
-    <div><h1>{day===now?greeting+(data.name?', '+data.name:'')+'!':format(day,{weekday:'long'})}</h1>
-      <p><CalendarDays size={18}/>{dateLabel(day)}</p>
+  return <section className="banner">
+    <div><h1>{day===now?greeting+(data.name?', '+data.name:''):format(day,{weekday:'long'})}</h1>
+      <DatePicker><CalendarDays/>{dateLabel(day)}</DatePicker>
     </div>
+    <DateControls/>
   </section>
 }
-function TaskRow({task,showDate}){
+function TaskRow({task,showMenu}){
   const {open,data,update,now}=useBook()
   const locked=task.day>now
   function toggle(){
@@ -112,10 +124,10 @@ function TaskRow({task,showDate}){
       {locked?<LockKeyhole/>:task.done&&<Check/>}
     </button>
     <button className="taskname" onClick={()=>open({kind:'task',item:task})}>
-      <span>{task.title}</span>{showDate&&<small>{dateLabel(task.day)}</small>}
+      <span>{task.title}</span>
     </button>
     <span className={'tag '+task.category}>{task.category}</span>
-    {showDate&&<IconButton label={'Edit '+task.title} onClick={()=>open({kind:'task',item:task})}><MoreHorizontal/></IconButton>}
+    {showMenu&&<IconButton label={'Edit '+task.title} onClick={()=>open({kind:'task',item:task})}><MoreHorizontal/></IconButton>}
   </div>
 }
 function Tasks({full=false}){
@@ -127,18 +139,19 @@ function Tasks({full=false}){
   const done=tasks.filter(t=>t.done).length
   return <section className="card tasks">
     <div className="row">
-      <h2><SquareCheckBig/>{full?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
-      <span className="count">{done}/{tasks.length}</span>
+      <h2>{full?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
       <div className="spacer"/>
-      <IconButton label="New task" onClick={()=>open({kind:'task'})}><Plus/></IconButton>
+      {(full||!!tasks.length)&&<IconButton label="New task" onClick={()=>open({kind:'task'})}><Plus/></IconButton>}
     </div>
     {full&&<div className="filters"><label className="search"><Search/><input type="search" placeholder="Search tasks" value={search} onChange={e=>setSearch(e.target.value)}/></label>
       <select aria-label="Filter tasks" value={filter} onChange={e=>setFilter(e.target.value)}>{['All tasks','Open','Completed'].map(s=><option key={s}>{s}</option>)}</select></div>}
-    {day>now ? !!tasks.length&&<small className="task-unlock">You can check off these tasks starting {dateLabel(day)}.</small>
-      : <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>}
-    {tasks.map(t=><TaskRow key={t.id} task={t} showDate={full}/>)}
+    {!!tasks.length&&(day>now ? <small className="task-unlock"><LockKeyhole/>Available to complete on {short(day)}</small>
+      : <div className="task-progress"><span>{done} of {tasks.length} complete</span>
+        <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>
+      </div>)}
+    {tasks.map(t=><TaskRow key={t.id} task={t} showMenu={full}/>)}
     {!tasks.length&&<p className="empty">{search.trim()||filter!=='All tasks'?'No matching tasks for this day.':'No tasks planned for this day.'}</p>}
-    {full&&<button className="add" onClick={()=>open({kind:'task'})}><Plus/>Add task</button>}
+    {(full||!tasks.length)&&<button className="add" onClick={()=>open({kind:'task'})}><Plus/>Add task</button>}
   </section>
 }
 function HabitIcon({habit}){
@@ -156,11 +169,11 @@ function Habits({full=false}){
   }
   const edit=h=>open({kind:'habit',item:h})
   return <><section className="card habits">
-    <div className="row"><h2><Sprout/>Habit tracker</h2><div className="spacer"/>
-      <IconButton label="New habit" onClick={()=>edit()}><Plus/></IconButton></div>
-    <div className="habitgrid">
-      <div className="habitdate">{short(dates[0])} – {short(dates[6])}</div>
-      {dates.map((d,i)=><button key={d} className={'weekday '+(d===day?'focusday':'')} title={dateLabel(d)} onClick={()=>visit(full?'Habits':'Dashboard',d)}>{weekdays[i][0]}</button>)}
+    <div className="row"><h2>Habit tracker</h2><div className="spacer"/>
+      {(full||!!habits.length)&&<IconButton label="New habit" onClick={()=>edit()}><Plus/></IconButton>}</div>
+    {(full||!!habits.length)&&<div className="habitgrid">
+      <div className="habitdate">{full?'Habit':short(dates[0])+' – '+short(dates[6])}</div>
+      {dates.map((d,i)=><button key={d} className={'weekday '+(d===day?'focusday':'')} aria-label={'View '+dateLabel(d)} title={dateLabel(d)} onClick={()=>visit(full?'Habits':'Dashboard',d)}>{weekdays[i][0]}{full&&<span>{weekdays[i].slice(1)}</span>}</button>)}
       {habits.map(h=><React.Fragment key={h.id}>
         <button className="habitname" onClick={()=>edit(h)} title={'Edit '+h.title}><HabitIcon habit={h}/><span>{h.title}</span></button>
         {dates.map(d=>{
@@ -169,9 +182,9 @@ function Habits({full=false}){
             disabled={d>now||!active(h,d)} onClick={()=>toggle(h,d)}>{done&&<Check/>}</button>
         })}
       </React.Fragment>)}
-    </div>
-    {!habits.length&&<p className="empty">Add a daily habit to get started.</p>}
-    {full&&<button className="add" onClick={()=>edit()}><Plus/>Add habit</button>}
+    </div>}
+    {!habits.length&&<p className="empty">No habits planned for this week.</p>}
+    {(full||!habits.length)&&<button className="add" onClick={()=>edit()}><Plus/>Add habit</button>}
   </section>
   {full&&<section className="card spaced"><h2><Flame/>Streaks & routines</h2>
     {data.habits.map(h=><button className="routine" key={h.id} onClick={()=>edit(h)}><HabitIcon habit={h}/>{h.title}
@@ -423,7 +436,7 @@ function App({account}){
   },[now])
   React.useLayoutEffect(()=>{
     document.documentElement.classList.toggle('dark',data.dark)
-    document.querySelector('meta[name="theme-color"]').content=data.dark?'#090909':'#fdfcf9'
+    document.querySelector('meta[name="theme-color"]').content=data.dark?'#141517':'#ffffff'
   },[data.dark])
   function visit(p,d=day){
     if(d.length!==10)return
@@ -437,15 +450,17 @@ function App({account}){
       <Sidebar/>
       <div className="workspace">
         <Header/>
-        <main>
+        {page==='Dashboard'&&<Scenery/>}
+        <main className={page==='Dashboard'?'home':''}>
           {status&&<p role="alert">Changes unsaved. {status} <button className="auth-link" onClick={flush}>Retry</button></p>}
           {page==='Dashboard'?<>
             <Banner/>
-            <Streak data={data} now={now} day={day} onSelect={d=>visit('Dashboard',d)}/>
             <div className="columns dashboard"><Tasks/><Habits/></div>
+            <Streak data={data} now={now} day={day} onSelect={d=>visit('Dashboard',d)}/>
           </>:<>
             <div className="pagetitle"><h1>{monthly?monthName(day):page==='Habits'?short(dates[0])+' – '+short(dates[6])+', '+dates[6].slice(0,4):dateLabel(day)}</h1>
-              <label className="picker" title="Choose date"><CalendarCheck/><input type="date" aria-label="Choose date" value={day} onChange={e=>{if(e.target.value)visit(page,e.target.value)}}/></label>
+              <DatePicker><CalendarCheck/></DatePicker>
+              <div className="spacer"/><DateControls/>
             </div>
             {page==='Tasks'&&<Tasks key={day} full/>}
             {page==='Habits'&&<Habits full/>}

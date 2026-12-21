@@ -42,7 +42,7 @@ function Heatmap({counts,now,day,onSelect}) {
   useLayoutEffect(()=>{
     const observer=new ResizeObserver(([entry])=>{
       // Size the visible history to fit without horizontal scrolling.
-      setColumns(Math.max(10,Math.min(52,Math.floor(entry.contentRect.width/17))))
+      setColumns(Math.max(10,Math.min(52,Math.floor(entry.contentRect.width/14))))
     })
     observer.observe(grid.current)
     return ()=>observer.disconnect()
