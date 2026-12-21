@@ -3,7 +3,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 import { readFileSync } from 'node:fs'
 
 const licenses = ['react', 'react-dom', 'scheduler', 'lucide-react',
-  '@fontsource-variable/lora', '@fontsource-variable/dm-sans']
+  '@fontsource-variable/dm-sans']
   .map(name => name + '\n' + readFileSync('node_modules/' + name + '/LICENSE', 'utf8'))
   .join('\n\n')
 
