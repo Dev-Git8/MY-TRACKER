@@ -182,7 +182,8 @@ export function usePlanner({session,expire,authenticate}) {
       try {
         while(alive.current&&pending.current) {
           const planner=pending.current
-          const result=await request('planner',{planner,revision:revision.current},user)
+          const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone
+          const result=await request('planner',{planner,revision:revision.current,timeZone},user)
           revision.current=result.revision
           if(pending.current===planner)pending.current=null
         }

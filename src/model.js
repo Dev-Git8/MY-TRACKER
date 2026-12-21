@@ -28,6 +28,19 @@ export const symbols = ['Water','Book','Exercise','Meditation','Sleep','Walk','C
 export const moods = ['Awful','Bad','Okay','Good','Great']
 export const active = (habit,day) => habit.start <= day && (!habit.end || day <= habit.end)
 export const percent = (n,total) => total ? Math.round(100*n/total) : 0
+export function tasksForDay(tasks,day,filter='All tasks',search='') {
+  const query=search.trim().toLowerCase()
+  return tasks.filter(task=>task.day===day
+    && (filter!=='Open'||!task.done)
+    && (filter!=='Completed'||task.done)
+    && (!query||(task.title+' '+task.category).toLowerCase().includes(query)))
+}
+// A planner saved before the date restriction may already contain future notes.
+export function changesFutureJournal(previous,entries,now) {
+  return Object.entries(entries).some(([day,entry])=>day>now && (
+    !previous[day] || entry.text!==previous[day].text || entry.mood!==previous[day].mood
+  ))
+}
 export function stats(data,dates,now) {
   const days = dates.filter(d=>d<=now)
   const tasks = data.tasks.filter(t=>days.includes(t.day))

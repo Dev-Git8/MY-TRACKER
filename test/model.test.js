@@ -1,6 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calendar,week,move,month,monthShift,empty,stats,streak,samples,clearSamples,readBackup,loadPlanner,activityHistory} from '../src/model.js'
+import {calendar,week,move,month,monthShift,empty,stats,streak,samples,clearSamples,readBackup,loadPlanner,activityHistory,tasksForDay} from '../src/model.js'
+
+test('task lists, searches and status filters never include another day',()=>{
+  const day='2026-12-21'
+  const open={title:'Study math',category:'Study',day,done:false}
+  const done={title:'Study history',category:'Study',day,done:true}
+  const tasks=[open,done,{...open,day:'2026-12-20'},{...done,day:'2026-12-22'}]
+  assert.deepEqual(tasksForDay(tasks,day),[open,done])
+  assert.deepEqual(tasksForDay(tasks,day,'Open','study'),[open])
+  assert.deepEqual(tasksForDay(tasks,day,'Completed','HISTORY'),[done])
+  for(const filter of ['All tasks','Open','Completed']){
+    assert.deepEqual(tasksForDay(tasks,'2026-12-04',filter),[])
+    assert.deepEqual(tasksForDay(tasks,'2027-01-01',filter,'study'),[])
+  }
+  open.day='2027-01-01'
+  assert.deepEqual(tasksForDay(tasks,day),[done])
+  assert.deepEqual(tasksForDay(tasks,open.day),[open])
+})
 
 test('dark mode is the default, including when upgrading an old local planner',()=>{
   assert.equal(empty().dark,true)

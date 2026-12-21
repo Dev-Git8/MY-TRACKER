@@ -3,9 +3,10 @@ import {promisify} from 'node:util'
 import {parse,serialize} from 'cookie'
 import {SignJWT,jwtVerify} from 'jose'
 import isEmail from 'validator/lib/isEmail.js'
-import {empty,readBackup} from '../src/model.js'
+import {empty,readBackup,changesFutureJournal} from '../src/model.js'
 
 const week=7*24*3600
+const conflict='Your planner changed in another window. Export unsaved edits before reloading.'
 const digest=text=>createHash('sha256').update(text).digest('hex')
 const derive=promisify(scrypt)
 const dummy=randomBytes(16).toString('hex')+':'+randomBytes(32).toString('hex')
@@ -17,6 +18,14 @@ async function hashPassword(password,salt=randomBytes(16).toString('hex')) {
 
 function fail(status,message) {
   throw Object.assign(new Error(message),{status})
+}
+function localDay(now,timeZone='UTC') {
+  if(typeof timeZone!=='string'||timeZone.length>100) fail(400,'Invalid time zone.')
+  try {
+    const format=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'})
+    const parts=Object.fromEntries(format.formatToParts(now*1000).map(p=>[p.type,p.value]))
+    return [parts.year,parts.month,parts.day].join('-')
+  } catch {fail(400,'Invalid time zone.')}
 }
 function validPassword(password) {
   if(typeof password!=='string'||password.length<12||password.length>128||!password.trim())
@@ -117,15 +126,22 @@ export function createApi({db,secret,origin,mail,clock=()=>Math.floor(Date.now()
         res.setHeader('Set-Cookie',cookie('',0))
         return {ok:true}
       }
-      const {planner,revision}=await readJson(req,4*1024*1024)
+      const {planner,revision,timeZone}=await readJson(req,4*1024*1024)
       if(!Number.isSafeInteger(revision)||revision<0) fail(400,'Invalid planner version.')
       const json=JSON.stringify(planner)
       try {readBackup(json)} catch {fail(400,'Invalid planner data.')}
+      const today=localDay(now,timeZone)
+      if(Object.keys(planner.entries).some(day=>day>today)){
+        const saved=await one("SELECT planner->'entries' AS entries FROM daybook_users WHERE id=$1 AND revision=$2",[user.id,revision])
+        if(!saved) fail(409,conflict)
+        if(changesFutureJournal(saved.entries,planner.entries,today))
+          fail(400,'Journal entries and moods are only available for today or earlier.')
+      }
       const result=await one(`UPDATE daybook_users u SET planner=$1,revision=revision+1
         WHERE id=$2 AND revision=$3 AND EXISTS(SELECT 1 FROM daybook_sessions s
           WHERE s.id=$4 AND s.owner=u.id AND s.auth_version=u.auth_version AND s.expires>$5)
         RETURNING revision`,[json,user.id,revision,user.sid,clock()])
-      if(!result) fail(409,'Your planner changed in another window. Export unsaved edits before reloading.')
+      if(!result) fail(409,conflict)
       return result
     }
 

@@ -11,7 +11,7 @@ import {resetMailer} from '../server/mail.js'
 import {empty} from '../src/model.js'
 
 let db,server,inbox,origin,api
-let now=1700000000
+let now=Date.parse('2026-12-21T19:00:00Z')/1000
 const password=randomBytes(20).toString('hex')
 const urlEmail='garden@example.com'
 const key=randomBytes(32).toString('hex')
@@ -73,6 +73,28 @@ test('separate planners, account change protection and concurrent edits',async()
   assert.deepEqual((await session(b.cookie)).planner,empty())
   assert.equal((await call('signup',{email:urlEmail.toUpperCase(),password})).status,409)
   assert.equal((await call('login',{email:urlEmail,password:'invalid'})).status,401)
+})
+test('journal saves respect local midnight and allow future tasks without changing future notes',async()=>{
+  const {cookie}=await signup('calendar@example.com')
+  const {user}=await session(cookie)
+  const save=(revision,planner,timeZone)=>call('planner',{planner,revision,timeZone},cookie,{'x-daybook-user':user.id})
+  const day='2026-12-22'
+  const planner={...empty(),tasks:[{id:'1',day,category:'Work',title:'Plan ahead',done:false}],
+    entries:{'2026-12-20':{text:'Yesterday'},'2026-12-21':{mood:4}}}
+  assert.equal((await save(0,planner,'Invalid/Zone')).status,400)
+  assert.equal((await save(0,planner,'America/New_York')).status,200)
+  planner.entries[day]={mood:3}
+  assert.equal((await save(1,planner)).status,400)
+  planner.entries[day]={text:'New day'}
+  assert.equal((await save(1,planner,'America/New_York')).status,400)
+  assert.equal((await session(cookie)).planner.entries[day],undefined)
+  // At 19:00 UTC it is already December 22 in India.
+  assert.equal((await save(1,planner,'Asia/Kolkata')).status,200)
+  planner.tasks[0].title='Edited task'
+  assert.equal((await save(2,planner,'America/New_York')).status,200)
+  planner.entries[day].text='Changed'
+  assert.equal((await save(3,planner,'America/New_York')).status,400)
+  assert.equal((await session(cookie)).planner.entries[day].text,'New day')
 })
 test('JWT cookie expires exactly one week after login, logout immediately revokes it',async()=>{
   const first=await signup('week@example.com')

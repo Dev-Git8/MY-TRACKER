@@ -8,7 +8,7 @@ import {
   CalendarCheck, MoreHorizontal, NotebookPen, Archive, RotateCcw, LogOut
 } from 'lucide-react'
 import {today, dateLabel, format, move, monthShift, week, month, calendar, categories,
-  symbols, moods, active, percent, stats, streak, clearSamples, readBackup} from './model'
+  symbols, moods, active, percent, stats, streak, clearSamples, readBackup, tasksForDay, changesFutureJournal} from './model'
 import {Account,usePlanner} from './Account'
 import {Logo,Scenery} from './Scenery'
 import Streak from './Streak'
@@ -32,7 +32,7 @@ function Arrows({step,unit}){
   </div>
 }
 function SmallCalendar(){
-  const {day,now,visit}=useBook()
+  const {day,now,page,visit}=useBook()
   const [cursor,setCursor]=useState(day)
   useEffect(()=>setCursor(day),[day])
   return <section className="smallcal">
@@ -42,7 +42,7 @@ function SmallCalendar(){
       {weekdays.map(d=><span key={d}>{d[0]}</span>)}
       {calendar(cursor).map(d=><button key={d} title={dateLabel(d)} aria-label={dateLabel(d)}
         className={d===day?'selected':d===now?'current':monthName(d)!==monthName(cursor)?'dim':''}
-        onClick={()=>visit('Dashboard',d)}>{Number(d.slice(-2))}</button>)}
+        onClick={()=>visit(page==='Tasks'||page==='Journal'?page:'Dashboard',d)}>{Number(d.slice(-2))}</button>)}
     </div>
   </section>
 }
@@ -113,28 +113,26 @@ function TaskRow({task,showDate}){
     {showDate&&<IconButton label={'Edit '+task.title} onClick={()=>open({kind:'task',item:task})}><MoreHorizontal/></IconButton>}
   </div>
 }
-function Tasks({all=false}){
+function Tasks({full=false}){
   const {data,day,now,open}=useBook()
-  const [filter,setFilter]=useState('All dates')
+  const [filter,setFilter]=useState('All tasks')
   const [search,setSearch]=useState('')
-  const tasks=data.tasks.filter(t=>all?
-    (filter==='All dates'||(filter==='Selected day'&&t.day===day)||(filter==='Open'&&!t.done)||(filter==='Completed'&&t.done))&&
-    (t.title+' '+t.category).toLowerCase().includes(search.toLowerCase()):t.day===day)
-  if(all) tasks.sort((a,b)=>Number(a.done)-Number(b.done)||b.day.localeCompare(a.day))
+  const tasks=tasksForDay(data.tasks,day,filter,search)
+  if(full) tasks.sort((a,b)=>Number(a.done)-Number(b.done))
   const done=tasks.filter(t=>t.done).length
   return <section className="card tasks">
     <div className="row">
-      <h2><SquareCheckBig/>{all?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
+      <h2><SquareCheckBig/>{full?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
       <span className="count">{done}/{tasks.length}</span>
       <div className="spacer"/>
       <IconButton label="New task" onClick={()=>open({kind:'task'})}><Plus/></IconButton>
     </div>
-    {all&&<div className="filters"><label className="search"><Search/><input type="search" placeholder="Search tasks" value={search} onChange={e=>setSearch(e.target.value)}/></label>
-      <select aria-label="Filter tasks" value={filter} onChange={e=>setFilter(e.target.value)}>{['All dates','Selected day','Open','Completed'].map(s=><option key={s}>{s}</option>)}</select></div>}
+    {full&&<div className="filters"><label className="search"><Search/><input type="search" placeholder="Search tasks" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+      <select aria-label="Filter tasks" value={filter} onChange={e=>setFilter(e.target.value)}>{['All tasks','Open','Completed'].map(s=><option key={s}>{s}</option>)}</select></div>}
     <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>
-    {tasks.map(t=><TaskRow key={t.id} task={t} showDate={all}/>)}
-    {!tasks.length&&<p className="empty">{all?'No matching tasks.':'No tasks planned for this day.'}</p>}
-    {all&&<button className="add" onClick={()=>open({kind:'task'})}><Plus/>Add task</button>}
+    {tasks.map(t=><TaskRow key={t.id} task={t} showDate={full}/>)}
+    {!tasks.length&&<p className="empty">{search.trim()||filter!=='All tasks'?'No matching tasks for this day.':'No tasks planned for this day.'}</p>}
+    {full&&<button className="add" onClick={()=>open({kind:'task'})}><Plus/>Add task</button>}
   </section>
 }
 function HabitIcon({habit}){
@@ -185,25 +183,30 @@ function Face({score}){
   </svg>
 }
 function Checkin(){
-  const {day,now,data,update,user,authenticate}=useBook()
+  const {day,now,data,update,user,authenticate,visit}=useBook()
+  if(day>now) return <section className="card checkin">
+    <h2><NotebookPen/>Journal</h2>
+    <p className="empty">You can write and check in on {dateLabel(day)}.</p>
+    <button className="auth-link" onClick={()=>visit('Journal',now)}>Go to today</button>
+  </section>
   const entry=data.entries[day]||{}
   function set(values){
+    if(day>today())return
     update({...data,entries:{...data.entries,[day]:{...entry,...values,sample:false,sampleMood:entry.sampleMood&&!('mood' in values)}}})
   }
   return <section className="card checkin">
     <h2><Smile/>Daily check-in</h2>
-    {day>now?<p className="empty">Mood tracking opens on {short(day)}. You can write a note now.</p>:<>
     <p>{day===now?'How are you feeling today?':'How did you feel?'}</p>
     <div className="faces">{moods.map((m,i)=><button key={m} aria-pressed={entry.mood===i+1}
-      onClick={()=>set({mood:entry.mood===i+1?null:i+1})}><Face score={i+1}/>{m}</button>)}</div></>}
+      onClick={()=>set({mood:entry.mood===i+1?null:i+1})}><Face score={i+1}/>{m}</button>)}</div>
     <label className="notes">Journal entry<textarea rows="8" value={entry.text||''} readOnly={!user}
       onClick={()=>{if(!user)authenticate('signup')}} onChange={e=>set({text:e.target.value})} placeholder="Write down your thoughts, ideas, or a small win…"/></label>
     <small>{user?'Changes save to your account automatically.':'Sign up to start your journal.'}</small>
   </section>
 }
 function Journal(){
-  const {data,visit}=useBook()
-  const days=Object.keys(data.entries).filter(d=>data.entries[d].mood||data.entries[d].text?.trim()).sort().reverse()
+  const {data,visit,now}=useBook()
+  const days=Object.keys(data.entries).filter(d=>d<=now&&(data.entries[d].mood||data.entries[d].text?.trim())).sort().reverse()
   return <div className="columns"><Checkin/><section className="card history">
     <h2><NotebookPen/>Journal history</h2>
     {days.map(d=><button key={d} onClick={()=>visit('Journal',d)}>{data.entries[d].mood&&<Face score={data.entries[d].mood}/>}
@@ -216,9 +219,9 @@ function Calendar(){
   return <section className="card bigcal"><div className="calendargrid">
     {weekdays.map(d=><strong key={d}>{d}</strong>)}
     {calendar(day).map(d=>{
-      const tasks=data.tasks.filter(t=>t.day===d)
+      const tasks=tasksForDay(data.tasks,d)
       const habits=data.habits.filter(h=>h.days.includes(d))
-      const entry=data.entries[d]
+      const entry=d<=now?data.entries[d]:null
       return <button key={d} aria-label={dateLabel(d)} onClick={()=>visit('Dashboard',d)} className={monthName(d)!==monthName(day)?'dim':''}>
         <div className="caldate"><span className={d===now?'selected':''}>{Number(d.slice(-2))}</span>{entry?.mood&&<Face score={entry.mood}/>}</div>
         {!!tasks.length&&<small><SquareCheckBig/>{tasks.filter(t=>t.done).length}/{tasks.length} <span>tasks</span></small>}
@@ -364,7 +367,12 @@ function Preferences({kind}){
   async function restore(e){
     const file=e.target.files[0]
     if(!file)return
-    try{setBackup(readBackup(await file.text()))}catch{setError('Choose a valid Daybook JSON backup.')}
+    try{
+      const restored=readBackup(await file.text())
+      if(changesFutureJournal(data.entries,restored.entries,today()))
+        setError('This backup contains new or changed journal entries for future dates. Restore it after those dates arrive.')
+      else setBackup(restored)
+    }catch{setError('Choose a valid Daybook JSON backup.')}
     e.target.value=''
   }
   if(kind==='samples'||backup) return <Modal title={backup?'Restore backup?':'Clear sample data?'}>
@@ -430,7 +438,7 @@ function App({account}){
             <div className="pagetitle"><h1>{monthly?monthName(day):page==='Habits'?short(dates[0])+' – '+short(dates[6])+', '+dates[6].slice(0,4):dateLabel(day)}</h1>
               <label className="picker" title="Choose date"><CalendarCheck/><input type="date" aria-label="Choose date" value={day} onChange={e=>{if(e.target.value)visit(page,e.target.value)}}/></label>
             </div>
-            {page==='Tasks'&&<Tasks all/>}
+            {page==='Tasks'&&<Tasks key={day} full/>}
             {page==='Habits'&&<Habits full/>}
             {page==='Journal'&&<Journal/>}
             {page==='Calendar'&&<Calendar/>}
