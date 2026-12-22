@@ -10,16 +10,18 @@ Daybook is a browser planner with a Node account server. Visitors can explore sa
 - Future tasks unlock at local midnight on their scheduled day. They stay out of streaks and analytics until then. Moving a completed task into the future reopens it.
 - Journal entries and mood check-ins are available for today and past dates in your local time zone. Any previously saved future entries appear when their date arrives.
 - Use the arrows beside **Today** to switch days, weeks in Habits, or months in Calendar and Analytics.
-- Black and yellow dark mode is the default. Toggle **Dark mode** in the sidebar to save a different preference. On narrow screens, open the menu in the upper left.
+- New planners use a light gray theme. Switch to dark mode with the moon button or the navigation menu. On narrow screens, open the menu in the upper left.
 - Complete a task or check off a habit to extend your daily streak. The dashboard shows your current streak and all-time best. Hover or focus a square to see the number of completions, then select it to open that date. The heatmap includes the sample data until you clear it.
 - Use **Journal** for mood check-ins and notes, and **Analytics** for the detailed activity graph.
 - Add your name in **Settings** to personalize the greeting.
-- On the Dashboard, hover over the cover or tap **Change cover** on mobile. Choose **Upload image** or drop a JPG, PNG or WebP file (up to 15 MB) onto the cover. Drag the preview or use the arrow keys, then choose **Save cover**. Use **Reposition** or **Restore default** to change it later.
+- On the Dashboard, hover over the cover or tap the image icon on mobile. Choose **Upload image** or drop a JPG, PNG or WebP file (up to 15 MB) onto the cover. Drag the preview or use the arrow keys, then choose **Save cover**. Use **Reposition** or **Restore default** to change it later.
 - The browser resizes and converts the photo to JPEG before saving it. The cover and its position belong to your account and stay separate from planner backups. Restoring a planner backup leaves your cover unchanged.
 
 Each day’s activity percentage counts completed tasks and habit check-ins divided by the tasks and active habits for that day. A day with no items shows zero. Monthly totals exclude future dates. Streaks stay active through today if you checked in yesterday.
 
 ## Planning and review
+
+The dashboard shows the selected weekday. Select a date in the week strip, move by weeks with the arrows, or use the date picker to jump farther. On a phone, the bottom bar provides quick navigation and the center plus opens **Quick add**.
 
 - Set a task time, priority, checklist and notes. A reminder appears inside Daybook when it is open on the day the task is due. Reminders do not send email or background notifications.
 - Repeat a task daily, on weekdays, weekly or monthly through an end date up to 365 days ahead of the first task. Each occurrence can be edited separately. You can delete one occurrence or remove it and all later ones.

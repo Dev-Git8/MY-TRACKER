@@ -40,7 +40,17 @@ test('the preview, a blank account and a populated account render every workspac
 })
 test('editors, settings, search and the habit counter render against existing planners',()=>{
   for(const dialog of [{kind:'task'},{kind:'task',item:planner.tasks[0]},{kind:'habit'},{kind:'habit',item:planner.habits[0]},
-    {kind:'settings'},{kind:'find'},{kind:'goal'},{kind:'session'},{kind:'count',item:planner.habits[0],date:day}]){
+    {kind:'settings'},{kind:'quick'},{kind:'find'},{kind:'goal'},{kind:'session'},{kind:'count',item:planner.habits[0],date:day}]){
     assert.match(render(planner,'Dashboard',dialog),/<dialog/)
   }
+})
+test('phone dashboard contains the current week and quick navigation',()=>{
+  const html=render(planner,'Dashboard')
+  assert.match(html,/aria-label="Quick navigation"/)
+  assert.match(html,/aria-label="Quick add"/)
+  assert.match(html,/aria-label="Previous week"/)
+  assert.match(html,/aria-label="Next week"/)
+  const strip=html.split('class="phone-days"')[1].split('</div>')[0]
+  assert.equal(strip.match(/<button/g).length,7)
+  assert.match(strip,/aria-current="date" aria-pressed="true"/)
 })

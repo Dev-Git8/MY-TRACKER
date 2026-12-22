@@ -2,7 +2,7 @@ import React, {useState, useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
   House, CalendarDays, SquareCheckBig, Sprout, BookOpen, ChartNoAxesColumn, Moon,
-  Settings, PanelLeft, Plus, ChevronLeft, ChevronRight, ChevronDown, Check, Target, Timer, Repeat2, Flag, Bell,
+  Settings, Plus, ChevronLeft, ChevronRight, ChevronDown, Check, Target, Timer, Repeat2, Flag, Bell,
   Droplets, Dumbbell, Leaf, Bed, Footprints, Coffee, Heart, Sun, Music, GraduationCap,
   Star, Smile, PenLine, Download, Upload, Search, Flame, Menu,
   CalendarCheck, MoreHorizontal, NotebookPen, LogOut, LockKeyhole, Trash2
@@ -20,7 +20,10 @@ import {Focus,SessionEditor,ClockLink,Reminders} from './Focus'
 import {Overview,Finder,Agenda} from './Review'
 import {journalDays,ordered} from './planning'
 import './style.css'
+import {WeekStrip,PhoneDock,QuickAdd} from './Phone'
 import './features.css'
+import './print.css'
+import './phone.css'
 
 export const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Goals':Target,'Focus':Timer,'Journal':BookOpen,'Analytics':ChartNoAxesColumn}
 const icons=[Droplets,BookOpen,Dumbbell,Leaf,Bed,Footprints,Coffee,Heart,Sun,Music,GraduationCap,Star]
@@ -70,14 +73,17 @@ function Sidebar(){
   </>
 }
 function Header(){
-  const {page,data,open,setMenu,setCollapsed,user,authenticate,saving}=useBook()
-  const PageIcon=pages[page]
+  const {page,data,open,setMenu,user,authenticate,saving,visit,now,update}=useBook()
   return <header><div className={'topinner '+(user?'member':'visitor')}>
-    <IconButton label="Toggle sidebar" className="desktop" onClick={()=>setCollapsed(c=>!c)}><PanelLeft/></IconButton>
     <IconButton label="Open navigation" className="mobile" onClick={()=>setMenu(true)}><Menu/></IconButton>
-    <span className="divider"/><span className="crumb"><PageIcon/>{page}</span>
-    {!user&&<span className="preview-label">Preview</span>}
+    <button className="wordmark" onClick={()=>visit('Dashboard',now)}><Logo/>Daybook</button>
+    <nav className="index" aria-label="Workspace">
+      {Object.keys(pages).map(name=><button key={name} aria-current={page===name?'page':undefined} onClick={()=>visit(name)}>{name}</button>)}
+    </nav>
     <div className="spacer"/>
+    <IconButton className="theme" label={data.dark?'Switch to light mode':'Switch to dark mode'} onClick={()=>update({...data,dark:!data.dark})}>
+      {data.dark?<Sun/>:<Moon/>}
+    </IconButton>
     {data.timer&&page!=='Focus'&&<ClockLink/>}
     <IconButton label="Search Daybook" onClick={()=>open({kind:'find'})}><Search/></IconButton>
     {saving&&<small className="savehint" role="status">Saving…</small>}
@@ -104,15 +110,26 @@ function DatePicker({children}){
     <input type="date" aria-label="Choose date" value={day} onChange={e=>{if(e.target.value)visit(page,e.target.value)}}/>
   </label>
 }
-function Banner(){
-  const {day,now,data}=useBook()
+function DaySpread(){
+  const {day,now,visit,data,cover,saveCover,user,authenticate}=useBook()
   const hour=new Date().getHours()
   const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
-  return <section className="banner">
-    <div><h1>{day===now?greeting+(data.name?', '+data.name:''):format(day,{weekday:'long'})}</h1>
-      <DatePicker><CalendarDays/>{dateLabel(day)}</DatePicker>
+  const weekday=format(day,{weekday:'long'})
+  return <section className="spread">
+    <Cover {...{cover,saveCover,user,authenticate}}/>
+    <div className="folio">
+      <div className="folio-top">
+        {day===now?<span>{greeting}{data.name?', '+data.name:''}</span>:<button onClick={()=>visit('Dashboard',now)}>← Back to today</button>}
+        <DatePicker>{format(day,{month:'long',day:'numeric',year:'numeric'})}<ChevronDown/></DatePicker>
+      </div>
+      <div className="dayline">
+        <h1 className={weekday.length>=8?'long-day':''}>{weekday}</h1>
+        <svg className="asterisk" viewBox="0 0 48 48" aria-hidden="true">
+          {[0,30,60,90,120,150].map(a=><path key={a} transform={'rotate('+a+' 24 24)'} d="M24 0v48" stroke="currentColor" strokeWidth="4.8"/>)}
+        </svg>
+      </div>
+      <WeekStrip/>
     </div>
-    <DateControls/>
   </section>
 }
 function TaskRow({task,showMenu}){
@@ -153,7 +170,7 @@ function Tasks({full=false}){
   const done=tasks.filter(t=>t.done).length
   return <section className="card tasks">
     <div className="row">
-      <h2>{full?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
+      <h2>{!full&&<sup aria-hidden="true">01</sup>}{full?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
       <div className="spacer"/>
       {(full||!!tasks.length)&&<IconButton label="New task" onClick={()=>open({kind:'task'})}><Plus/></IconButton>}
     </div>
@@ -186,7 +203,7 @@ function Habits({full=false}){
   }
   const edit=h=>open({kind:'habit',item:h})
   return <><section className="card habits">
-    <div className="row"><h2>Habit tracker</h2><div className="spacer"/>
+    <div className="row"><h2>{!full&&<sup aria-hidden="true">02</sup>}Habit tracker</h2><div className="spacer"/>
       {(full||!!habits.length)&&<IconButton label="New habit" onClick={()=>edit()}><Plus/></IconButton>}</div>
     {(full||!!habits.length)&&<div className="habitgrid">
       <div className="habitdate">{full?'Habit':short(dates[0])+' – '+short(dates[6])}</div>
@@ -395,11 +412,11 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
   const [day,setDay]=useState(now)
   const [dialog,setDialog]=useState(initialDialog)
   const [showMenu,setMenu]=useState(false)
-  const [collapsed,setCollapsed]=useState(false)
   const [weekly,setWeekly]=useState(false)
   const monthly=page==='Analytics'&&!weekly||page==='Calendar'
   useEffect(()=>{
     function keys(e){
+      if(e.key==='Escape')setMenu(false)
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){
         e.preventDefault()
         setMenu(false)
@@ -422,32 +439,36 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
   },[now])
   React.useLayoutEffect(()=>{
     document.documentElement.classList.toggle('dark',data.dark)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',data.dark?'#141517':'#ffffff')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',data.dark?'#151515':'#e7e7e5')
   },[data.dark])
   function visit(p,d=day){
     if(d.length!==10)return
     setDay(d);setPage(p);setMenu(false);window.scrollTo(0,0)
   }
   const hasSamples=[...data.tasks,...data.habits,...Object.values(data.entries)].some(item=>item.sample||item.sampleDays?.length||item.sampleMood)
-  const open=modal=>{setMenu(false);if(user||modal.kind==='find')setDialog(modal);else authenticate('signup')}
+  function open(modal){
+    setMenu(false)
+    if(user||modal.kind==='find'||modal.kind==='quick')setDialog(modal)
+    else {setDialog(null);authenticate('signup')}
+  }
   const dates=week(day)
-  return <Context.Provider value={{data,update,day,page,now,visit,open,weekly,setWeekly,close:()=>setDialog(null),showMenu,setMenu,setCollapsed,hasSamples,user,logout,authenticate,saving}}>
-    <div className={'shell '+(collapsed?'collapsed':'')}>
+  return <Context.Provider value={{data,update,day,page,now,visit,open,weekly,setWeekly,close:()=>setDialog(null),showMenu,setMenu,cover,saveCover,hasSamples,user,logout,authenticate,saving}}>
+    <div className="shell">
       <Sidebar/>
       <div className="workspace">
         <Header/>
         {user&&<Reminders/>}
-        {page==='Dashboard'&&<Cover {...{cover,saveCover,user,authenticate}}/>}
         <main className={page==='Dashboard'?'home':''}>
           {status&&<p role="alert">Changes unsaved. {status} <button className="auth-link" onClick={flush}>Retry</button></p>}
           {page==='Dashboard'?<>
-            <Banner/>
+            <DaySpread/>
             <div className="columns dashboard"><Tasks/><Habits/></div>
             <Streak data={data} now={now} day={day} onSelect={d=>visit('Dashboard',d)}/>
           </>:page==='Goals'||page==='Focus'?<>
             <div className="pagetitle"><h1>{page}</h1></div>
             {page==='Goals'?<Goals/>:<Focus/>}
           </>:<>
+            <div className="page-index">{page}</div>
             <div className="pagetitle"><h1>{monthly?monthName(day):page==='Habits'||page==='Analytics'?short(dates[0])+' – '+short(dates[6])+', '+dates[6].slice(0,4):dateLabel(day)}</h1>
               <DatePicker><CalendarCheck/></DatePicker>
               <div className="spacer"/><DateControls/>
@@ -459,9 +480,10 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
             {page==='Analytics'&&<Analytics/>}
           </>}
         </main>
+        <PhoneDock pages={pages}/>
       </div>
     </div>
-    {dialog&&(dialog.kind==='task'?<TaskEditor key={dialog.item?.id||'new'} {...dialog}/>:dialog.kind==='habit'?<HabitEditor {...dialog} icons={icons}/>:
+    {dialog&&(dialog.kind==='quick'?<QuickAdd/>:dialog.kind==='task'?<TaskEditor key={dialog.item?.id||'new'} {...dialog}/>:dialog.kind==='habit'?<HabitEditor {...dialog} icons={icons}/>:
       dialog.kind==='count'?<CountEditor {...dialog}/>:dialog.kind==='goal'?<GoalEditor {...dialog}/>:
       dialog.kind==='find'?<Finder/>:dialog.kind==='session'?<SessionEditor/>:<Preferences key={dialog.kind} {...dialog}/>)}
   </Context.Provider>

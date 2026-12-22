@@ -42,9 +42,10 @@ test('task lists, searches and status filters never include another day',()=>{
   assert.deepEqual(tasksForDay(tasks,open.day),[open])
 })
 
-test('dark mode is the default, including when upgrading an old local planner',()=>{
-  assert.equal(empty().dark,true)
+test('new planners use the paper theme and existing planners keep their theme',()=>{
+  assert.equal(empty().dark,false)
   const saved={...samples('2026-12-20'),dark:false}
+  assert.equal(loadPlanner(JSON.stringify({...saved,dark:true})).dark,true)
   assert.deepEqual(loadPlanner(JSON.stringify(saved)),saved)
   const {themeVersion,...old}=saved
   assert.deepEqual(loadPlanner(JSON.stringify(old)),{...saved,dark:true})

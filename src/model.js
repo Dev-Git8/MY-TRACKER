@@ -137,7 +137,7 @@ export function activityHistory(data,now) {
   const current=previous===now||previous===move(now,-1)?run:0
   return {counts,current,best}
 }
-export const empty = () => ({version:1, name:'',dark:true,themeVersion:2,tasks:[],habits:[],entries:{}})
+export const empty = () => ({version:1, name:'',dark:false,themeVersion:2,tasks:[],habits:[],entries:{}})
 // Old installations saved the light default even without a user choice.
 export function loadPlanner(json) {
   const data=readBackup(json)

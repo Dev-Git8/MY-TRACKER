@@ -101,7 +101,7 @@ export default function Cover({cover,saveCover,user,authenticate}){
     const step=e.shiftKey?10:1
     setDraft({...draft,x:clamp(draft.x+delta[0]*step),y:clamp(draft.y+delta[1]*step)})
   }
-  return <section className="cover" aria-label="Dashboard cover" ref={area}
+  return <section className={editing?'cover editing':'cover'} aria-label="Dashboard cover" ref={area}
     onDragOver={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();setDropping(true)}}}
     onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setDropping(false)}}
     onDrop={e=>{e.preventDefault();setDropping(false);upload(e.dataTransfer.files[0])}}>
@@ -117,9 +117,9 @@ export default function Cover({cover,saveCover,user,authenticate}){
         <div className="cover-actions"><button onClick={cancel}>Cancel</button>
           <button className="primary" onClick={save}>Save cover</button></div></>:
       <div className="cover-actions">
-        <button className="change-cover" aria-expanded={menu}
+        <button className="change-cover" aria-label="Change cover" aria-expanded={menu}
           onClick={()=>{setError('');if(user)setMenu(!menu);else authenticate('signup')}}>
-          <ImagePlus/>Change cover
+          <ImagePlus/><span>Change cover</span>
         </button>
         {menu&&<div className="cover-menu">
           <button onClick={()=>input.current.click()}><Upload/>Upload image</button>
