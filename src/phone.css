@@ -77,9 +77,10 @@
   .dialogbody .row>.icon{margin:0}
   form input,form select,.search input,textarea,.field-pair select{font-size:16px}
   .actions .primary,.actions .danger{height:44px}
-  .field-pair label{min-width:0}
+  .field-pair input,.field-pair select{height:44px}
 }
 @media(max-width:370px){
+  .field-pair{grid-template-columns:minmax(0,1fr);row-gap:0}
   .calendargrid button{padding:3px 1px}
   .caldate svg{width:12px}
   .calendargrid strong{font-size:11px}
