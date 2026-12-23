@@ -38,9 +38,20 @@ test('the preview, a blank account and a populated account render every workspac
   assert.match(render(planner,'Goals'),/Read more/)
   assert.match(render(planner,'Analytics'),/30 min/)
 })
+test('only the signed-in ledger renders its purchases and budget in rupees',()=>{
+  const finance={currency:'INR',entries:[{id:'lunch',day,type:'Expense',amount:15500,currency:'INR',
+    method:'UPI',title:'Test purchase',note:'',category:'Food',planned:false}],
+    budgets:[{id:'limit',month:day.slice(0,7),category:'Food',currency:'INR',amount:18000}]}
+  const html=render({...planner,finance},'Finance')
+  assert.match(html,/Test purchase/)
+  assert.match(html,/₹25 left/)
+  assert.doesNotMatch(html,/Sample transactions/)
+  assert.doesNotMatch(render(null,'Finance'),/Test purchase/)
+  assert.doesNotMatch(render(empty(),'Finance'),/Test purchase|Sample transactions/)
+})
 test('editors, settings, search and the habit counter render against existing planners',()=>{
   for(const dialog of [{kind:'task'},{kind:'task',item:planner.tasks[0]},{kind:'habit'},{kind:'habit',item:planner.habits[0]},
-    {kind:'settings'},{kind:'quick'},{kind:'find'},{kind:'goal'},{kind:'session'},{kind:'count',item:planner.habits[0],date:day}]){
+    {kind:'settings'},{kind:'money'},{kind:'budget'},{kind:'quick'},{kind:'find'},{kind:'goal'},{kind:'session'},{kind:'count',item:planner.habits[0],date:day}]){
     assert.match(render(planner,'Dashboard',dialog),/<dialog/)
   }
 })

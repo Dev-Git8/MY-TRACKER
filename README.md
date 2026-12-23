@@ -32,6 +32,15 @@ The dashboard shows the selected weekday. Select a date in the week strip, move 
 - Star journal entries, use writing prompts or search your history. Press Ctrl+K or Cmd+K to search tasks, habits, goals and journal entries across dates.
 - Switch between weekly and monthly **Analytics** to compare progress and download daily totals as CSV. Reports exclude future dates and private journal text.
 
+## Finance
+
+Open **Finance → Add transaction** or tap **+ → Add expense** on a phone. Enter a single amount or a sum such as `120 + 45.50 - 10`. INR is the default. Each currency has its own transactions and budgets, with no exchange-rate conversion.
+
+- Track expenses, refunds and income by date, category and payment method. The chart shows purchases before refunds. Spending and monthly budget usage subtract refunds on the date you record them.
+- Set a monthly limit for all spending or for individual categories. Switch between day, week, month and year to review cash flow. Search and filter the list before exporting it to CSV.
+- Plan future or recurring transactions up to a year at a time. Open **Planned** to confirm each occurrence on or after its date. Plans stay out of recorded totals until confirmed. Daybook does not connect to banks or make payments.
+- Finance is private to your account and separate from streaks and productivity statistics. Account backups include transactions and budgets. Restoring a backup replaces all current data, including finance records.
+
 ## Storage
 
 The local server stores accounts and planners in the embedded PostgreSQL database under `.daybook/db`. Keep that folder and `.daybook/signing-key` private. They are excluded from Git. Neither the preview nor a new account automatically reads old browser storage. Use **Settings → Restore from backup** to import an existing Daybook JSON file. Restoring replaces the current account’s entries and preferences. Exported files contain private entries in plain text.

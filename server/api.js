@@ -1,3 +1,4 @@
+import {changedFutureMoney} from '../src/money.js'
 import {createHash,randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {parse,serialize} from 'cookie'
@@ -164,6 +165,8 @@ export function createApi({db,secret,origin,mail,clock=()=>Math.floor(Date.now()
         const saved=await one("SELECT planner FROM daybook_users WHERE id=$1 AND revision=$2",[user.id,revision])
         if(!saved) fail(409,conflict)
         const previous=saved.planner
+        if(changedFutureMoney(previous.finance,planner.finance,today))
+          fail(400,'Schedule future transactions as planned until their date arrives.')
         if(changesFutureJournal(previous.entries,planner.entries,today))
           fail(400,'Journal entries and moods are only available for today or earlier.')
         for(const h of planner.habits){

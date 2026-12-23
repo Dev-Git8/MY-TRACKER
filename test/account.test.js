@@ -169,6 +169,20 @@ test('server blocks future checklist progress, habit counts, and focus logs with
   assert.equal((await session(cookie)).revision,0)
   assert.equal((await save({habits:[h],sessions:[{id:'s',title:'Reading',day:'2026-12-21',minutes:25}]})).status,200)
 })
+test('finance is private, rejects invalid records and enforces local payment dates',async()=>{
+  const {cookie}=await signup('finance@example.com')
+  const other=await signup('finance-other@example.com')
+  const {user}=await session(cookie)
+  const entry={id:'e',type:'Expense',currency:'INR',day:'2026-12-22',amount:25020,method:'UPI',title:'Lunch',category:'Food',note:'',planned:false}
+  const save=(t,revision=0,timeZone='UTC')=>call('planner',{revision,timeZone,planner:{...empty(),finance:{currency:'INR',entries:[t],budgets:[]}}},cookie,{'x-daybook-user':user.id})
+  assert.equal((await save({...entry,amount:0})).status,400)
+  assert.equal((await save(entry)).status,400)
+  assert.equal((await save({...entry,planned:true})).status,200)
+  assert.equal((await save(entry,1,'Asia/Kolkata')).status,200)
+  assert.deepEqual((await session(cookie)).planner.finance.entries,[entry])
+  assert.equal((await session(other.cookie)).planner.finance,undefined)
+  assert.equal((await save(entry,1,'Asia/Kolkata')).status,409)
+})
 test('JWT cookie expires exactly one week after login, logout immediately revokes it',async()=>{
   const first=await signup('week@example.com')
   assert.match(first.raw,/HttpOnly/)

@@ -2,7 +2,7 @@ import React, {useState, useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
   House, CalendarDays, SquareCheckBig, Sprout, BookOpen, ChartNoAxesColumn, Moon,
-  Settings, Plus, ChevronLeft, ChevronRight, ChevronDown, Check, Target, Timer, Repeat2, Flag, Bell,
+  Wallet, Settings, Plus, ChevronLeft, ChevronRight, ChevronDown, Check, Target, Timer, Repeat2, Flag, Bell,
   Droplets, Dumbbell, Leaf, Bed, Footprints, Coffee, Heart, Sun, Music, GraduationCap,
   Star, Smile, PenLine, Download, Upload, Search, Flame, Menu,
   CalendarCheck, MoreHorizontal, NotebookPen, LogOut, LockKeyhole, Trash2
@@ -24,8 +24,9 @@ import {WeekStrip,PhoneDock,QuickAdd} from './Phone'
 import './features.css'
 import './print.css'
 import './phone.css'
+import {Finance,EntryEditor,BudgetEditor} from './Finance'
 
-export const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Goals':Target,'Focus':Timer,'Journal':BookOpen,'Analytics':ChartNoAxesColumn}
+export const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Goals':Target,'Focus':Timer,'Journal':BookOpen,'Finance':Wallet,'Analytics':ChartNoAxesColumn}
 const icons=[Droplets,BookOpen,Dumbbell,Leaf,Bed,Footprints,Coffee,Heart,Sun,Music,GraduationCap,Star]
 const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const short = key=>format(key,{month:'short',day:'numeric'})
@@ -47,7 +48,7 @@ function SmallCalendar(){
       {weekdays.map(d=><span key={d}>{d[0]}</span>)}
       {calendar(cursor).map(d=><button key={d} title={dateLabel(d)} aria-label={dateLabel(d)}
         className={d===day?'selected':d===now?'current':monthName(d)!==monthName(cursor)?'dim':''}
-        onClick={()=>visit(page==='Tasks'||page==='Journal'?page:'Dashboard',d)}>{Number(d.slice(-2))}</button>)}
+        onClick={()=>visit(page==='Tasks'||page==='Journal'||page==='Finance'?page:'Dashboard',d)}>{Number(d.slice(-2))}</button>)}
     </div>
   </section>
 }
@@ -87,7 +88,7 @@ function Header(){
     {data.timer&&page!=='Focus'&&<ClockLink/>}
     <IconButton label="Search Daybook" onClick={()=>open({kind:'find'})}><Search/></IconButton>
     {saving&&<small className="savehint" role="status">Saving…</small>}
-    {user?<><button className="primary" onClick={()=>open({kind:'task'})}><Plus/>New task</button>
+    {user?<>{page!=='Finance'&&<button className="primary" onClick={()=>open({kind:'task'})}><Plus/>New task</button>}
       <button className="avatar" title={user.email} aria-label="Account settings" onClick={()=>open({kind:'settings'})}>{user.email[0].toUpperCase()}</button></>:
       <><button className="login" onClick={()=>authenticate('login')}>Log in</button>
       <button className="primary" onClick={()=>authenticate('signup')}>Sign up</button></>}
@@ -379,7 +380,7 @@ function Preferences({kind}){
     if(!file)return
     try{
       const restored=readBackup(await file.text())
-      if(futureLogs(restored,today()))setError('This backup contains future habit check-ins or focus logs. Restore it when those dates arrive.')
+      if(futureLogs(restored,today()))setError('This backup contains future habit check-ins, focus logs or recorded transactions. Restore it when those dates arrive.')
       else if(changesFutureJournal(data.entries,restored.entries,today()))
         setError('This backup contains new or changed journal entries for future dates. Restore it after those dates arrive.')
       else setBackup(restored)
@@ -387,7 +388,7 @@ function Preferences({kind}){
     e.target.value=''
   }
   if(kind==='samples'||backup) return <Modal title={backup?'Restore backup?':'Clear sample data?'}>
-    <p>{backup?'This replaces the entries and settings in your account with the selected backup.':'This removes the remaining example tasks, habits, and moods. Anything you added or edited will stay.'}</p>
+    <p>{backup?'Restoring this backup replaces all planner entries, transactions, budgets and settings. Older backups may contain no finance data.':'This removes the remaining example tasks, habits, and moods. Anything you added or edited will stay.'}</p>
     <div className="actions"><button onClick={close}>Cancel</button><button className="danger" onClick={()=>{update(backup||clearSamples(data));close()}}>{backup?'Replace data':'Clear samples'}</button></div>
   </Modal>
   return <Modal title="Settings">
@@ -413,6 +414,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
   const [dialog,setDialog]=useState(initialDialog)
   const [showMenu,setMenu]=useState(false)
   const [weekly,setWeekly]=useState(false)
+  const [savedTransaction,setSavedTransaction]=useState(null)
   const monthly=page==='Analytics'&&!weekly||page==='Calendar'
   useEffect(()=>{
     function keys(e){
@@ -441,8 +443,9 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
     document.documentElement.classList.toggle('dark',data.dark)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content',data.dark?'#151515':'#e7e7e5')
   },[data.dark])
-  function visit(p,d=day){
+  function visit(p,d=day,transaction=null){
     if(d.length!==10)return
+    setSavedTransaction(transaction)
     setDay(d);setPage(p);setMenu(false);window.scrollTo(0,0)
   }
   const hasSamples=[...data.tasks,...data.habits,...Object.values(data.entries)].some(item=>item.sample||item.sampleDays?.length||item.sampleMood)
@@ -464,7 +467,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
             <DaySpread/>
             <div className="columns dashboard"><Tasks/><Habits/></div>
             <Streak data={data} now={now} day={day} onSelect={d=>visit('Dashboard',d)}/>
-          </>:page==='Goals'||page==='Focus'?<>
+          </>:page==='Finance'?<Finance saved={savedTransaction}/>:page==='Goals'||page==='Focus'?<>
             <div className="pagetitle"><h1>{page}</h1></div>
             {page==='Goals'?<Goals/>:<Focus/>}
           </>:<>
@@ -483,7 +486,8 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
         <PhoneDock pages={pages}/>
       </div>
     </div>
-    {dialog&&(dialog.kind==='quick'?<QuickAdd/>:dialog.kind==='task'?<TaskEditor key={dialog.item?.id||'new'} {...dialog}/>:dialog.kind==='habit'?<HabitEditor {...dialog} icons={icons}/>:
+    {dialog&&(dialog.kind==='money'?<EntryEditor {...dialog}/>:dialog.kind==='budget'?<BudgetEditor {...dialog}/>:
+      dialog.kind==='quick'?<QuickAdd/>:dialog.kind==='task'?<TaskEditor key={dialog.item?.id||'new'} {...dialog}/>:dialog.kind==='habit'?<HabitEditor {...dialog} icons={icons}/>:
       dialog.kind==='count'?<CountEditor {...dialog}/>:dialog.kind==='goal'?<GoalEditor {...dialog}/>:
       dialog.kind==='find'?<Finder/>:dialog.kind==='session'?<SessionEditor/>:<Preferences key={dialog.kind} {...dialog}/>)}
   </Context.Provider>

@@ -1,3 +1,4 @@
+import {validFinance,hasFutureMoney} from './money.js'
 const pad = n => String(n).padStart(2, '0')
 export const dateKey = d => [String(d.getFullYear()).padStart(4,'0'), pad(d.getMonth()+1), pad(d.getDate())].join('-')
 export const today = () => dateKey(new Date())
@@ -85,7 +86,7 @@ export function changesFutureJournal(previous,entries,now) {
   ))
 }
 export function futureLogs(planner,now) {
-  return (planner.sessions||[]).some(s=>s.day>now)||planner.habits.some(h=>
+  return hasFutureMoney(planner.finance,now)||(planner.sessions||[]).some(s=>s.day>now)||planner.habits.some(h=>
     h.days.some(d=>d>now)||Object.keys(h.progress||{}).some(d=>d>now))
 }
 export function stats(data,dates,now) {
@@ -173,7 +174,7 @@ export function clearSamples(data) {
     entries:Object.fromEntries(Object.entries(data.entries).filter(([,e])=>!e.sample)
       .map(([day,e])=>[day,e.sampleMood?{text:e.text,...(e.starred?{starred:true}:{})}:e]))}
 }
-const validDay = d => typeof d==='string' && /^\d{4}-\d\d-\d\d$/.test(d) && dateKey(parse(d))===d
+export const validDay = d => typeof d==='string' && /^\d{4}-\d\d-\d\d$/.test(d) && dateKey(parse(d))===d
 const validItem = item => typeof item.id==='string' && typeof item.title==='string' && item.title.trim()
 const optionalText=value=>value===undefined||typeof value==='string'
 const positive=n=>Number.isSafeInteger(n)&&n>0
@@ -204,7 +205,7 @@ const validTimer=t=>!t||typeof t.title==='string'&&positive(t.duration)&&t.durat
 export function readBackup(json) {
   const data=JSON.parse(json)
   if(data?.version!==1 || typeof data.name!=='string' || typeof data.dark!=='boolean'
-    || !validList(data.goals,validGoal)||!validList(data.sessions,validSession)||!validTimer(data.timer)
+    || !validFinance(data.finance,validDay)|| !validList(data.goals,validGoal)||!validList(data.sessions,validSession)||!validTimer(data.timer)
     || !Array.isArray(data.tasks) || !data.tasks.every(t=>validItem(t)&&taskExtras(t)&&validDay(t.day)&&categories.includes(t.category)&&typeof t.done==='boolean')
     || !Array.isArray(data.habits) || !data.habits.every(h=>validItem(h)&&validDay(h.start)&&(!h.end||validDay(h.end))&&symbols.includes(h.icon)&&Array.isArray(h.days)&&h.days.every(validDay)
       &&habitExtras(h)&&(h.sampleDays===undefined||Array.isArray(h.sampleDays)&&h.sampleDays.every(validDay))
