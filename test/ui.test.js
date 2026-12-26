@@ -55,6 +55,19 @@ test('editors, settings, search and the habit counter render against existing pl
     assert.match(render(planner,'Dashboard',dialog),/<dialog/)
   }
 })
+test('progress stays visible without replaying achievements on page load',()=>{
+  const tasks=[{id:'only',title:'Walk',category:'Health',day,done:true,steps:[{title:'Shoes',done:true}]}]
+  const data={...planner,tasks}
+  for(const page of ['Dashboard','Tasks']){
+    const html=render(data,page)
+    assert.match(html,/role="progressbar" aria-label="Daily tasks"[^>]*aria-valuetext="1 of 1"/)
+    assert.doesNotMatch(html,/All tasks done|Streak extended|First day logged/)
+  }
+  assert.match(render(data,'Tasks',{kind:'task',item:tasks[0]}),/role="progressbar" aria-label="Checklist"/)
+  const goals=render(data,'Goals')
+  assert.match(goals,/role="progressbar" aria-label="Goals reached"/)
+  assert.match(goals,/role="progressbar" aria-label="Read more"[^>]*aria-valuetext="1 of 5"/)
+})
 test('phone dashboard contains the current week and quick navigation',()=>{
   const html=render(planner,'Dashboard')
   const weekday=format(day,{weekday:'long'})

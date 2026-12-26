@@ -3,6 +3,7 @@ import {Plus,X,Trash2,Copy,Archive,RotateCcw} from 'lucide-react'
 import {Modal,IconButton,uid,useBook} from './Book'
 import {categories,priorities,move,symbols,habitRule,scheduleHabit,logHabit,habitCount,today} from './model'
 import {repeatDates,repeats,deleteTask} from './planning'
+import {ProgressBar} from './Progress'
 
 function Actions({item,kind,valid,remove,duplicate=null}){
   const {close}=useBook()
@@ -78,6 +79,9 @@ export function TaskEditor({item,initial}){
         {repeating&&<small>{dates.length?dates.length+' scheduled tasks · Up to one year':'Select a range with at least one scheduled date.'}</small>}
       </>}
       <label>Notes<textarea rows="2" maxLength={2500} placeholder="Add details or a link" {...field('notes')}/></label>
+      {!!v.steps.length&&<div className="task-progress">Checklist
+        <ProgressBar label="Checklist" value={v.steps.filter(s=>s.done).length} total={v.steps.length} segments/>
+      </div>}
       {v.steps.map((s,i)=><div className="step-line" key={i}>
         <input type="checkbox" aria-label={'Complete step '+(i+1)} disabled={v.day>now} checked={s.done} onChange={e=>changeStep(i,{done:e.target.checked})}/>
         <input aria-label={'Step '+(i+1)} maxLength={150} placeholder="Checklist item" value={s.title} onChange={e=>changeStep(i,{title:e.target.value})}/>
@@ -143,11 +147,13 @@ export function CountEditor({item,date}){
   const [value,set]=useState(String(habitCount(item,date)))
   function save(e){
     e.preventDefault()
-    update({...data,habits:data.habits.map(h=>h.id===item.id?logHabit(h,date,Number(value),today()):h)})
+    update({...data,habits:data.habits.map(h=>h.id===item.id?logHabit(h,date,Number(value),today()):h)},
+      {kind:'habit',day:date,undo:Number(value)<target})
     close()
   }
   return <Modal title={item.title}><form onSubmit={save}>
     <label>Progress for {date} · Target {target}<input type="number" min="0" max={target} required value={value} onChange={e=>set(e.target.value)}/></label>
+    <ProgressBar label="Habit target" value={Math.max(0,Math.min(target,Number(value)))} total={target}/>
     <div className="actions">
       <button type="button" onClick={()=>set('0')}>Clear</button>
       <button type="button" onClick={()=>set(String(Math.min(target,Number(value)+1)))}>+1</button>

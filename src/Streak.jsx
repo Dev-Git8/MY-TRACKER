@@ -86,13 +86,13 @@ function Heatmap({counts,now,day,onSelect}) {
   </div>
 }
 
-export default function Streak({data,now,day,onSelect}) {
+export default function Streak({data,now,day,onSelect,boosted}) {
   const {counts,current,best}=useMemo(()=>activityHistory(data,now),[data.tasks,data.habits,now])
   return <section className="card streak" aria-label="Activity streak">
-    <div className="streak-summary">
+    <div className="streak-summary" data-boosted={boosted}>
       <Fire/>
       <div aria-live="polite">
-        <h2>{current}-day streak</h2>
+        <h2><span key={current}>{current}-day streak</span></h2>
         <p>Personal best <b>{best} {best===1?'day':'days'}</b></p>
       </div>
     </div>

@@ -27,6 +27,8 @@ import './phone.css'
 import {Finance,EntryEditor,BudgetEditor} from './Finance'
 import {CompletionButton,useTaskMotion} from './Motion'
 import './motion.css'
+import {Achievements,ProgressBar,useAchievements} from './Progress'
+import {dailyProgress} from './milestones'
 
 export const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Goals':Target,'Focus':Timer,'Journal':BookOpen,'Finance':Wallet,'Analytics':ChartNoAxesColumn}
 const icons=[Droplets,BookOpen,Dumbbell,Leaf,Bed,Footprints,Coffee,Heart,Sun,Music,GraduationCap,Star]
@@ -140,10 +142,12 @@ function DaySpread(){
 function TaskRow({task,showMenu,beforeToggle}){
   const {open,data,update,now,user}=useBook()
   const locked=task.day>now
+  const stepsDone=task.steps?.filter(s=>s.done).length
   function toggle(event){
     if(task.day>today())return
     if(user)beforeToggle?.(event.currentTarget)
-    update({...data,tasks:data.tasks.map(t=>t.id===task.id?setTaskDone(t,!t.done):t)})
+    update({...data,tasks:data.tasks.map(t=>t.id===task.id?setTaskDone(t,!t.done):t)},
+      {kind:'task',day:task.day,undo:task.done})
   }
   return <div className={'taskrow '+(task.done?'done':'')}>
     <CompletionButton done={task.done} role="checkbox" className="tick" aria-label={task.title} aria-checked={task.done} disabled={locked}
@@ -156,7 +160,9 @@ function TaskRow({task,showMenu,beforeToggle}){
         {task.priority==='High'&&<Flag aria-label="High priority"/>}
         {task.series&&<Repeat2 aria-label="Recurring"/>}
         {task.remind&&<Bell aria-label="Reminder"/>}{task.time}
-        {!!task.steps?.length&&<span>{task.steps.filter(s=>s.done).length}/{task.steps.length} steps</span>}
+        {!!task.steps?.length&&<span className="step-count">
+          <i aria-hidden="true" style={{'--fraction':stepsDone/task.steps.length}}/>
+          {stepsDone}/{task.steps.length} steps</span>}
         {showMenu&&task.notes&&<span className="excerpt">{task.notes}</span>}
       </small>}
     </button>
@@ -173,7 +179,7 @@ function Tasks({full=false}){
   const [order,setOrder]=useState('Priority')
   const matches=tasksForDay(data.tasks,day,filter,search).filter(t=>(!category||t.category===category)&&(!priority||(t.priority||'Normal')===priority))
   const tasks=full?ordered(matches,order):matches
-  const done=tasks.filter(t=>t.done).length
+  const {done,total}=dailyProgress(data.tasks,day)
   const {list,capture}=useTaskMotion(data.tasks)
   return <section className="card tasks" ref={list}>
     <div className="row">
@@ -187,9 +193,9 @@ function Tasks({full=false}){
       <select aria-label="Filter by priority" value={priority} onChange={e=>setPriority(e.target.value)}><option value="">All priorities</option>{priorities.map(p=><option key={p}>{p}</option>)}</select>
       <select aria-label="Sort tasks" value={order} onChange={e=>setOrder(e.target.value)}>{['Priority','Time','Name'].map(o=><option key={o} value={o}>Sort by {o.toLowerCase()}</option>)}</select>
     </div>}
-    {!!tasks.length&&(day>now ? <small className="task-unlock"><LockKeyhole/>Available to complete on {short(day)}</small>
-      : <div className="task-progress"><span>{done} of {tasks.length} complete</span>
-        <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>
+    {!!total&&(day>now ? <small className="task-unlock"><LockKeyhole/>Available to complete on {short(day)}</small>
+      : <div className="task-progress"><span>{done} of {total} complete</span>
+        <ProgressBar label="Daily tasks" value={done} total={total} segments/>
       </div>)}
     {tasks.map(t=><TaskRow key={t.id} task={t} showMenu={full} beforeToggle={full?capture:null}/>)}
     {!tasks.length&&<p className="empty">{category||priority||search.trim()||filter!=='All tasks'?'No matching tasks for this day.':'No tasks planned for this day.'}</p>}
@@ -206,7 +212,8 @@ function Habits({full=false}){
   const habits=data.habits.filter(h=>dates.some(d=>active(h,d)))
   function toggle(h,d) {
     if(habitRule(h,d).target>1)return open({kind:'count',item:h,date:d})
-    update({...data,habits:data.habits.map(item=>item.id===h.id?logHabit(h,d,h.days.includes(d)?0:1,today()):item)})
+    update({...data,habits:data.habits.map(item=>item.id===h.id?logHabit(h,d,h.days.includes(d)?0:1,today()):item)},
+      {kind:'habit',day:d,undo:h.days.includes(d)})
   }
   const edit=h=>open({kind:'habit',item:h})
   return <><section className="card habits">
@@ -413,9 +420,10 @@ function Preferences({kind}){
 }
 export function App({account,initialPage='Dashboard',initialDialog=null}){
   const {session:{user},authenticate}=account
-  const {data,update,saving,status,flush,logout,cover,saveCover}=usePlanner(account)
+  const {data,update:save,saving,status,flush,logout,cover,saveCover}=usePlanner(account)
   const [page,setPage]=useState(initialPage)
   const [now,setNow]=useState(today)
+  const {update,reward}=useAchievements(data,save,user,now)
   const [day,setDay]=useState(now)
   const [dialog,setDialog]=useState(initialDialog)
   const [showMenu,setMenu]=useState(false)
@@ -472,7 +480,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
           {page==='Dashboard'?<>
             <DaySpread/>
             <div className="columns dashboard"><Tasks/><Habits/></div>
-            <Streak data={data} now={now} day={day} onSelect={d=>visit('Dashboard',d)}/>
+            <Streak data={data} now={now} day={day} boosted={!!reward?.streak} onSelect={d=>visit('Dashboard',d)}/>
           </>:page==='Finance'?<Finance saved={savedTransaction}/>:page==='Goals'||page==='Focus'?<>
             <div className="pagetitle"><h1>{page}</h1></div>
             {page==='Goals'?<Goals/>:<Focus/>}
@@ -492,6 +500,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
         <PhoneDock pages={pages}/>
       </div>
     </div>
+    <Achievements reward={status?null:reward} now={now}/>
     {dialog&&(dialog.kind==='money'?<EntryEditor {...dialog}/>:dialog.kind==='budget'?<BudgetEditor {...dialog}/>:
       dialog.kind==='quick'?<QuickAdd/>:dialog.kind==='task'?<TaskEditor key={dialog.item?.id||'new'} {...dialog}/>:dialog.kind==='habit'?<HabitEditor {...dialog} icons={icons}/>:
       dialog.kind==='count'?<CountEditor {...dialog}/>:dialog.kind==='goal'?<GoalEditor {...dialog}/>:

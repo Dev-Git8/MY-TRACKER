@@ -86,8 +86,7 @@
   }
   [data-stamp] svg path{stroke-dasharray:26;animation:write-check .3s ease-out backwards}
   .taskname>span:first-child{transition:color .25s}
-  .progress>div{transition:width .45s var(--glide)}
-  .task-progress .progress>div,.goal progress,.limit progress,.log-line progress,.breakdown progress{
+  .limit progress,.log-line progress,.breakdown progress{
     transform-origin:left;animation:extend .52s var(--ease-out)
   }
 
@@ -141,5 +140,5 @@
   .index button:not([aria-current]):hover::after{transform:scaleX(1)}
 }
 @media (prefers-reduced-motion:reduce){
-  button,.switch::before,.progress>div,.change-cover{transition:none}
+  button,.switch::before,.change-cover{transition:none}
 }
