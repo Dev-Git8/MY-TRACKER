@@ -60,7 +60,7 @@ function SpendingChart({day,now,rows,fmt,select,yearly}){
         const n=values.get(bucket(d))||0
         return <button key={d} aria-label={'View '+caption(d)} aria-pressed={bucket(d)===bucket(day)}
           onFocus={()=>set(d)} onMouseEnter={()=>set(d)} onClick={()=>{set('');select(d)}}>
-          <i style={{height:Math.max(n?4:0,n/high*100)+'%'}}/>
+          <i style={{height:Math.max(n?4:0,n/high*100)+'%','--i':i}}/>
           <span>{yearly?format(d,{month:'narrow'}):i===0||(i+1)%5===0?i+1:''}</span>
         </button>
       })}
@@ -160,7 +160,7 @@ export function Finance({saved}){
     </div>
     {!user&&<p className="hint">Sample transactions · Sign up or log in to track your own spending.</p>}
     <div className="row cash-title">
-      <h1>{title}</h1>
+      <h1 key={title}>{title}</h1>
       <label className="picker"><CalendarDays/><input type="date" aria-label="Choose finance date" value={day} onChange={e=>{if(e.target.value)go(e.target.value)}}/></label>
       <div className="spacer"/>
       <div className="navdate"><IconButton label="Previous finance period" onClick={()=>step(-1)}><ChevronLeft/></IconButton>

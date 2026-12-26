@@ -1,0 +1,145 @@
+/* Keep the static layout usable before animation support is known. */
+.cover-reveal{display:none}
+
+@keyframes lift{
+  from{opacity:0;transform:translateY(12px)}
+}
+@keyframes fade-in{from{opacity:0}}
+@keyframes uncover{from{transform:scaleY(1)}to{transform:scaleY(0)}}
+@keyframes typeset{
+  from{transform:translateY(110%) rotate(8deg);opacity:0}
+  70%{transform:translateY(-4%) rotate(-1deg);opacity:1}
+  to{transform:none}
+}
+@keyframes turn{
+  from{transform:scale(.2) rotate(-150deg);opacity:0}
+  65%{transform:scale(1.12) rotate(12deg);opacity:1}
+  to{transform:none}
+}
+@keyframes stamp{
+  0%{transform:scale(.65) rotate(-8deg)}
+  48%{transform:scale(1.2) rotate(4deg)}
+  75%{transform:scale(.96)}
+  100%{transform:none}
+}
+@keyframes rays{
+  0%{opacity:0;transform:scale(.35)}
+  32%{opacity:1}
+  100%{opacity:0;transform:scale(1.1) rotate(16deg)}
+}
+@keyframes write-check{from{stroke-dashoffset:26}to{stroke-dashoffset:0}}
+@keyframes extend{from{transform:scaleX(0)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes plot{from{clip-path:inset(-5% 101% -5% -1%)}to{clip-path:inset(-5% -1% -5% -1%)}}
+@keyframes breathe{
+  0%,100%{transform:scale(1);opacity:.15}
+  50%{transform:scale(1.08);opacity:.65}
+}
+@keyframes drawer{from{transform:translateX(-100%)}}
+@keyframes sheet{from{transform:translateY(48px);opacity:0}}
+@keyframes open-dialog{from{opacity:0;transform:translateY(12px) scale(.975)}}
+
+@media (prefers-reduced-motion:no-preference){
+  :root{--ease-out:cubic-bezier(.2,.8,.2,1);--glide:cubic-bezier(.22,.68,.22,1)}
+
+  /* The cover opens in six strips, leaving drag and upload controls alone. */
+  .cover-reveal{
+    display:flex;position:absolute;inset:0;pointer-events:none;overflow:hidden
+  }
+  .cover-reveal i{
+    flex:1;background:var(--bg);margin-right:-1px;transform-origin:top;
+    transform:scaleY(0);animation:uncover .64s var(--ease-out) calc(var(--i)*46ms) backwards
+  }
+  .cover.editing .cover-reveal{visibility:hidden}
+  .dayline h1{white-space:nowrap;clip-path:inset(-.12em -.1em -.16em)}
+  .dayline h1 span{
+    display:inline-block;transform-origin:left bottom;
+    animation:typeset .45s var(--glide) calc(var(--i)*24ms) backwards
+  }
+  .asterisk{animation:turn .72s var(--ease-out) 75ms backwards;transition:rotate .7s var(--ease-out)}
+  .folio-top,.phone-week{animation:fade-in .4s ease-out}
+  .dashboard>.tasks{animation:lift .42s var(--ease-out) 80ms backwards}
+  .dashboard>.habits{animation:lift .42s var(--ease-out) 140ms backwards}
+  .streak{animation:fade-in .5s ease-out 180ms backwards}
+
+  /* The ink tile slides under the seven weekday buttons. */
+  .phone-days{position:relative;isolation:isolate}
+  .phone-days::before{
+    content:'';position:absolute;inset:0 auto 0 0;width:calc((100% - 12px)/7);
+    background:var(--text);pointer-events:none;
+    transform:translateX(calc(var(--slot)*(100% + 2px)));
+    transition:transform .32s var(--glide)
+  }
+  .phone-days button[aria-pressed=true]{background:transparent}
+  .phone-days button{transition:color .17s,background-color .16s}
+  .phone-days button[aria-pressed=true] span{transition:color .17s}
+
+  /* Short marks around a completed checkbox echo the dashboard asterisk. */
+  .taskrow,[data-stamp]{position:relative}
+  [data-stamp]{animation:stamp .36s var(--ease-out)}
+  [data-stamp]::before{
+    content:'';position:absolute;width:44px;height:44px;pointer-events:none;
+    background:repeating-conic-gradient(var(--text) 0deg 5deg,transparent 5deg 45deg);
+    -webkit-mask:radial-gradient(closest-side,transparent 65%,black 67% 96%,transparent 100%);
+    mask:radial-gradient(closest-side,transparent 65%,black 67% 96%,transparent 100%);
+    opacity:0;transform:scale(0);animation:rays .48s ease-out
+  }
+  [data-stamp] svg path{stroke-dasharray:26;animation:write-check .3s ease-out backwards}
+  .taskname>span:first-child{transition:color .25s}
+  .progress>div{transition:width .45s var(--glide)}
+  .task-progress .progress>div,.goal progress,.limit progress,.log-line progress,.breakdown progress{
+    transform-origin:left;animation:extend .52s var(--ease-out)
+  }
+
+  /* Section changes and context menus */
+  main:not(.home)>:is(.columns,.card,.metrics,.goal,.blank,.toolbar),.cash-totals,.cash-columns,.pagetitle h1,.cash-title h1{
+    animation:lift .34s var(--ease-out)
+  }
+  .index [aria-current]::after{animation:extend .32s var(--ease-out);transform-origin:left}
+  .theme svg,.phone-dock [aria-current] svg,.faces [aria-pressed=true] svg{animation:stamp .38s var(--ease-out)}
+  .calendargrid{animation:lift .3s var(--ease-out)}
+  .dial[data-running=true]::after{
+    content:'';position:absolute;inset:0;border:1px solid var(--muted);border-radius:50%;
+    pointer-events:none;animation:breathe 5s ease-in-out infinite
+  }
+  dialog[open],.cover-menu{animation:open-dialog .24s var(--ease-out)}
+  dialog::backdrop,.scrim{animation:fade-in .2s ease-out}
+  aside.shown{animation:drawer .32s var(--ease-out)}
+  .quick-actions button{animation:lift .26s var(--ease-out) backwards}
+  .quick-actions button:nth-child(2){animation-delay:30ms}
+  .quick-actions button:nth-child(3){animation-delay:60ms}
+  .quick-actions button:nth-child(4){animation-delay:90ms}
+  .quick-actions button:nth-child(5){animation-delay:120ms}
+  .quick-actions button:nth-child(6){animation-delay:150ms}
+  :is(.primary,.icon,.create,.avatar,.segmented button,.today){
+    transition:transform .2s var(--ease-out),background-color .14s,color .14s
+  }
+  :is(.primary,.icon,.create,.avatar,.segmented button,.today):active:enabled{transform:scale(.94)}
+
+  /* Keep the chart hit targets stationary while the data is drawn. */
+  .bars i{
+    transform-origin:bottom;animation:grow .46s var(--ease-out) calc(var(--i)*14ms) backwards;
+    transition:height .36s var(--ease-out),background-color .15s
+  }
+  .chart svg{animation:plot .5s linear}
+  .chart .point i{animation:fade-in .16s ease-out var(--delay) backwards}
+}
+@media (max-width:740px) and (prefers-reduced-motion:no-preference){
+  dialog[open]{animation:sheet .3s var(--ease-out)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .dayline:hover .asterisk{rotate:150deg}
+  .wordmark svg,.icon svg,.add svg,.primary svg,.quick-actions svg{transition:transform .32s var(--ease-out)}
+  .wordmark:hover svg{transform:rotate(-10deg)}
+  :is(.add,.icon,.primary):hover .lucide-plus{transform:rotate(90deg)}
+  .icon:hover .lucide-chevron-left{transform:translateX(-3px)}
+  .icon:hover .lucide-chevron-right,.quick-actions button:hover svg{transform:translateX(3px)}
+  .index button:not([aria-current])::after{
+    content:'';position:absolute;bottom:3px;left:0;right:0;height:1px;background:currentColor;
+    transform:scaleX(0);transform-origin:left;transition:transform .24s var(--ease-out)
+  }
+  .index button:not([aria-current]):hover::after{transform:scaleX(1)}
+}
+@media (prefers-reduced-motion:reduce){
+  button,.switch::before,.progress>div,.change-cover{transition:none}
+}

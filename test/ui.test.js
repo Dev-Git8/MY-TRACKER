@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
-import {empty,samples,today} from '../src/model.js'
+import {empty,samples,today,format} from '../src/model.js'
 
 let server,App,pages
 before(async()=>{
@@ -57,6 +57,9 @@ test('editors, settings, search and the habit counter render against existing pl
 })
 test('phone dashboard contains the current week and quick navigation',()=>{
   const html=render(planner,'Dashboard')
+  const weekday=format(day,{weekday:'long'})
+  assert.ok(html.includes('<h1 aria-label="'+weekday+'"'))
+  assert.doesNotMatch(html,/data-stamp/)
   assert.match(html,/aria-label="Quick navigation"/)
   assert.match(html,/aria-label="Quick add"/)
   assert.match(html,/aria-label="Previous week"/)

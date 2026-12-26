@@ -110,6 +110,9 @@ export default function Cover({cover,saveCover,user,authenticate}){
       alt={moving?'Drag or use the arrow keys to reposition your cover':'Dashboard cover'}
       draggable={false} tabIndex={moving?0:undefined} onKeyDown={nudge}
       onPointerDown={start} onPointerMove={move} onLostPointerCapture={()=>{drag.current=null}}/>:<Scenery/>}
+    <div className="cover-reveal" aria-hidden="true">
+      {Array.from({length:6},(_,i)=><i key={i} style={{'--i':i}}/>)}
+    </div>
     <input ref={input} hidden type="file" aria-label="Choose cover image" accept={formats.join(',')}
       onChange={e=>{upload(e.target.files[0]);e.target.value=''}}/>
     {dropping?<div className="cover-drop">Drop a cover image here</div>:busy?<span className="cover-tip" role="status">{busy}</span>

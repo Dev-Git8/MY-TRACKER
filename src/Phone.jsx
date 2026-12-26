@@ -6,9 +6,10 @@ import {week,move,format,dateLabel} from './model'
 export function WeekStrip(){
   const {day,now,visit,data}=useBook()
   const planned=React.useMemo(()=>new Set(data.tasks.map(t=>t.day)),[data.tasks])
+  const dates=week(day)
   return <section className="phone-week" aria-label="Choose a day">
     <IconButton label="Previous week" onClick={()=>visit('Dashboard',move(day,-7))}><ChevronLeft/></IconButton>
-    <div className="phone-days">{week(day).map(d=>
+    <div className="phone-days" style={{'--slot':dates.indexOf(day)}}>{dates.map(d=>
       <button key={d} aria-label={dateLabel(d)} aria-current={d===now?'date':undefined}
         aria-pressed={day===d} onClick={()=>visit('Dashboard',d)}>
         <span>{format(d,{weekday:'short'})}</span><b>{Number(d.slice(-2))}</b>

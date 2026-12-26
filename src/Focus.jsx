@@ -64,7 +64,7 @@ export function Focus(){
   return <div className="columns focus-page"><section>
     <div className="row"><h2><Timer/>{timer?timer.title:'Session timer'}</h2>
       {!timer&&<div className="segmented">{['Focus','Break'].map((s,i)=><button key={s} aria-pressed={rest===!!i} onClick={()=>{setRest(!!i);setDuration(i?'5':'25')}}>{s}</button>)}</div>}</div>
-    <div className="dial" style={{'--fill':(timer?100-left/(timer.duration*600):0)+'%'}}>
+    <div className="dial" data-running={!!timer?.ends&&left>0} style={{'--fill':(timer?100-left/(timer.duration*600):0)+'%'}}>
       <strong>{timer?timerText(timer,ms):String(Number(duration)||0).padStart(2,'0')+':00'}</strong>
       <small>{timer?!left?'Finished':timer.ends?'Running':'Paused':'Minutes'}</small>
     </div>

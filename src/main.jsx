@@ -25,6 +25,8 @@ import './features.css'
 import './print.css'
 import './phone.css'
 import {Finance,EntryEditor,BudgetEditor} from './Finance'
+import {CompletionButton,useTaskMotion} from './Motion'
+import './motion.css'
 
 export const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Goals':Target,'Focus':Timer,'Journal':BookOpen,'Finance':Wallet,'Analytics':ChartNoAxesColumn}
 const icons=[Droplets,BookOpen,Dumbbell,Leaf,Bed,Footprints,Coffee,Heart,Sun,Music,GraduationCap,Star]
@@ -123,8 +125,10 @@ function DaySpread(){
         {day===now?<span>{greeting}{data.name?', '+data.name:''}</span>:<button onClick={()=>visit('Dashboard',now)}>← Back to today</button>}
         <DatePicker>{format(day,{month:'long',day:'numeric',year:'numeric'})}<ChevronDown/></DatePicker>
       </div>
-      <div className="dayline">
-        <h1 className={weekday.length>=8?'long-day':''}>{weekday}</h1>
+      <div className="dayline" key={day}>
+        <h1 aria-label={weekday} className={weekday.length>=8?'long-day':''}>
+          {Array.from(weekday,(letter,i)=><span key={i} aria-hidden="true" style={{'--i':i}}>{letter}</span>)}
+        </h1>
         <svg className="asterisk" viewBox="0 0 48 48" aria-hidden="true">
           {[0,30,60,90,120,150].map(a=><path key={a} transform={'rotate('+a+' 24 24)'} d="M24 0v48" stroke="currentColor" strokeWidth="4.8"/>)}
         </svg>
@@ -133,18 +137,19 @@ function DaySpread(){
     </div>
   </section>
 }
-function TaskRow({task,showMenu}){
-  const {open,data,update,now}=useBook()
+function TaskRow({task,showMenu,beforeToggle}){
+  const {open,data,update,now,user}=useBook()
   const locked=task.day>now
-  function toggle(){
+  function toggle(event){
     if(task.day>today())return
+    if(user)beforeToggle?.(event.currentTarget)
     update({...data,tasks:data.tasks.map(t=>t.id===task.id?setTaskDone(t,!t.done):t)})
   }
   return <div className={'taskrow '+(task.done?'done':'')}>
-    <button role="checkbox" className="tick" aria-label={task.title} aria-checked={task.done} disabled={locked}
+    <CompletionButton done={task.done} role="checkbox" className="tick" aria-label={task.title} aria-checked={task.done} disabled={locked}
       title={locked?'Available on '+dateLabel(task.day):undefined} onClick={toggle}>
       {locked?<LockKeyhole/>:task.done&&<Check/>}
-    </button>
+    </CompletionButton>
     <button className="taskname" onClick={()=>open({kind:'task',item:task})}>
       <span>{task.title}</span>
       {(task.time||task.priority==='High'||task.series||!!task.steps?.length||showMenu&&task.notes)&&<small className="task-meta">
@@ -169,7 +174,8 @@ function Tasks({full=false}){
   const matches=tasksForDay(data.tasks,day,filter,search).filter(t=>(!category||t.category===category)&&(!priority||(t.priority||'Normal')===priority))
   const tasks=full?ordered(matches,order):matches
   const done=tasks.filter(t=>t.done).length
-  return <section className="card tasks">
+  const {list,capture}=useTaskMotion(data.tasks)
+  return <section className="card tasks" ref={list}>
     <div className="row">
       <h2>{!full&&<sup aria-hidden="true">01</sup>}{full?'My tasks':day===now?'Today’s tasks':'Daily tasks'}</h2>
       <div className="spacer"/>
@@ -185,7 +191,7 @@ function Tasks({full=false}){
       : <div className="task-progress"><span>{done} of {tasks.length} complete</span>
         <div className="progress"><div style={{width:percent(done,tasks.length)+'%'}}/></div>
       </div>)}
-    {tasks.map(t=><TaskRow key={t.id} task={t} showMenu={full}/>)}
+    {tasks.map(t=><TaskRow key={t.id} task={t} showMenu={full} beforeToggle={full?capture:null}/>)}
     {!tasks.length&&<p className="empty">{category||priority||search.trim()||filter!=='All tasks'?'No matching tasks for this day.':'No tasks planned for this day.'}</p>}
     {(full||!tasks.length)&&<button className="add" onClick={()=>open({kind:'task'})}><Plus/>Add task</button>}
   </section>
@@ -215,9 +221,9 @@ function Habits({full=false}){
           const done=h.days.includes(d)
           const target=habitRule(h,d).target
           if(!active(h,d))return <span className="rest-day" title="Rest day" key={d}>·</span>
-          if(target>1)return <button key={d} className="habitcheck quantity" data-done={done} disabled={d>now} aria-label={h.title+' '+dateLabel(d)+' progress'} onClick={()=>toggle(h,d)}>{habitCount(h,d)}/{target}</button>
-          return <button key={d} role="checkbox" className="habitcheck" aria-checked={done} aria-label={h.title+' '+dateLabel(d)} title={h.title+' · '+short(d)}
-            disabled={d>now||!active(h,d)} onClick={()=>toggle(h,d)}>{done&&<Check/>}</button>
+          if(target>1)return <CompletionButton key={d} done={done} className="habitcheck quantity" data-done={done} disabled={d>now} aria-label={h.title+' '+dateLabel(d)+' progress'} onClick={()=>toggle(h,d)}>{habitCount(h,d)}/{target}</CompletionButton>
+          return <CompletionButton key={d} done={done} role="checkbox" className="habitcheck" aria-checked={done} aria-label={h.title+' '+dateLabel(d)} title={h.title+' · '+short(d)}
+            disabled={d>now||!active(h,d)} onClick={()=>toggle(h,d)}>{done&&<Check/>}</CompletionButton>
         })}
       </React.Fragment>)}
     </div>}
@@ -283,7 +289,7 @@ function Calendar(){
   const [mode,setMode]=useState('Month')
   return <section className="card bigcal">
     <div className="segmented calendar-modes">{['Month','Agenda','Overdue'].map(m=><button key={m} onClick={()=>setMode(m)} aria-pressed={mode===m}>{m}</button>)}</div>
-    {mode!=='Month'?<Agenda mode={mode}/>:<div className="calendargrid">
+    {mode!=='Month'?<Agenda mode={mode}/>:<div className="calendargrid" key={day.slice(0,7)}>
     {weekdays.map(d=><strong key={d}>{d}</strong>)}
     {calendar(day).map(d=>{
       const tasks=tasksForDay(data.tasks,d)
@@ -320,7 +326,7 @@ function Activity(){
     <div className="legend"><i/>Task & habit completion</div>
     <div className="chart" onMouseLeave={()=>setHover(null)}>
       {[0,25,50,75,100].map(n=><div className="gridline" key={n} style={{bottom:n+'%'}}><span>{n}%</span></div>)}
-      {last>=0&&<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      {last>=0&&<svg key={period+dates[0]} viewBox="0 0 100 100" preserveAspectRatio="none">
         <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--yellow)" stopOpacity=".46"/><stop offset="100%" stopColor="var(--yellow)" stopOpacity=".025"/></linearGradient></defs>
         <path d={line+' L'+x(last)+' 100 L0 100Z'} fill={'url(#'+id+')'}/>
         <path d={line} vectorEffect="non-scaling-stroke" strokeWidth="2.6" stroke="var(--chart)" strokeLinejoin="round" fill="none"/>
@@ -328,7 +334,7 @@ function Activity(){
       {dates.map((d,i)=><button key={d} className={'point '+(weekly?'weekly':'')} style={{left:x(i)+'%',width:100/dates.length+'%'}}
         onMouseEnter={()=>setHover(i)} onFocus={()=>setHover(i)} onBlur={()=>setHover(null)} onClick={()=>visit('Dashboard',d)}
         aria-label={dateLabel(d)+(i<=last?', '+points[i].rate+'% complete':'')}>
-        {i<=last&&<i style={{top:y(i)+'%'}}/>}
+        {i<=last&&<i key={period} style={{top:y(i)+'%','--delay':Math.round(x(i)*5)+'ms'}}/>}
         {(weekly||i%5===0)&&<span>{weekly?weekdays[i]:i+1}</span>}
         {hover===i&&<b style={{top:(i<=last?y(i):60)+'%',left:x(i)>85?'0%':'50%'}}>{short(d)}{i<=last?' · '+points[i].rate+'%':''}</b>}
       </button>)}
@@ -461,7 +467,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
       <div className="workspace">
         <Header/>
         {user&&<Reminders/>}
-        <main className={page==='Dashboard'?'home':''}>
+        <main key={page} className={page==='Dashboard'?'home':''}>
           {status&&<p role="alert">Changes unsaved. {status} <button className="auth-link" onClick={flush}>Retry</button></p>}
           {page==='Dashboard'?<>
             <DaySpread/>
@@ -472,7 +478,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
             {page==='Goals'?<Goals/>:<Focus/>}
           </>:<>
             <div className="page-index">{page}</div>
-            <div className="pagetitle"><h1>{monthly?monthName(day):page==='Habits'||page==='Analytics'?short(dates[0])+' – '+short(dates[6])+', '+dates[6].slice(0,4):dateLabel(day)}</h1>
+            <div className="pagetitle"><h1 key={day}>{monthly?monthName(day):page==='Habits'||page==='Analytics'?short(dates[0])+' – '+short(dates[6])+', '+dates[6].slice(0,4):dateLabel(day)}</h1>
               <DatePicker><CalendarCheck/></DatePicker>
               <div className="spacer"/><DateControls/>
             </div>
