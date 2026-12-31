@@ -1,5 +1,5 @@
 import React from 'react'
-import {Wallet,ChevronLeft,ChevronRight,Plus,SquareCheckBig,Sprout,Target,NotebookPen,Timer} from 'lucide-react'
+import {Heart,Wallet,ChevronLeft,ChevronRight,Plus,SquareCheckBig,Sprout,Target,NotebookPen,Timer} from 'lucide-react'
 import {useBook,Modal,IconButton} from './Book'
 import {week,move,format,dateLabel} from './model'
 
@@ -45,6 +45,7 @@ export function QuickAdd(){
       <button onClick={()=>open({kind:'habit'})}><Sprout/>New habit</button>
       <button onClick={()=>open({kind:'goal'})}><Target/>New goal</button>
       <button onClick={()=>jump('Journal')}><NotebookPen/>Journal entry<small>{day>now?'Today':short(day)}</small></button>
+      <button onClick={()=>open({kind:'wellness',date:day>now?now:day})}><Heart/>Sleep &amp; exercise<small>{day>now?'Today':short(day)}</small></button>
       <button onClick={()=>jump('Focus')}><Timer/>Focus session</button>
     </div>
   </Modal>

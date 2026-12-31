@@ -86,7 +86,7 @@ export function changesFutureJournal(previous,entries,now) {
   ))
 }
 export function futureLogs(planner,now) {
-  return hasFutureMoney(planner.finance,now)||(planner.sessions||[]).some(s=>s.day>now)||planner.habits.some(h=>
+  return Object.keys(planner.wellness||{}).some(d=>d>now)||hasFutureMoney(planner.finance,now)||(planner.sessions||[]).some(s=>s.day>now)||planner.habits.some(h=>
     h.days.some(d=>d>now)||Object.keys(h.progress||{}).some(d=>d>now))
 }
 export function stats(data,dates,now) {
@@ -202,9 +202,23 @@ function validGoal(g){
 const validSession=s=>validItem(s)&&validDay(s.day)&&positive(s.minutes)&&s.minutes<=1440
 const validTimer=t=>!t||typeof t.title==='string'&&positive(t.duration)&&t.duration<=1440&&
   (t.ends===null||positive(t.ends))&&Number.isSafeInteger(t.remaining)&&t.remaining>=0&&t.remaining<=t.duration*60000&&typeof t.break==='boolean'
+const minutes=n=>Number.isInteger(n)&&n>=0&&n<=1440
+export function validLog(log){
+  return !!log && (log.sleep!==null||log.exercise!==null)
+    && [log.sleep,log.exercise].every(v=>v===null||minutes(v))
+    && [log.sleepGoal,log.exerciseGoal].every(v=>minutes(v)&&v>0)
+    && typeof log.activity==='string'&&log.activity.length<=100
+}
+export function wellnessScore(log){
+  if(!log)return null
+  const fraction=Math.min(1,log.sleep/log.sleepGoal)+Math.min(1,log.exercise/log.exerciseGoal)
+  return fraction===2?100:Math.min(99,Math.round(50*fraction))
+}
 export function readBackup(json) {
   const data=JSON.parse(json)
   if(data?.version!==1 || typeof data.name!=='string' || typeof data.dark!=='boolean'
+    || data.wellness!==undefined&&(!data.wellness||typeof data.wellness!=='object'||Array.isArray(data.wellness)
+      ||!Object.entries(data.wellness).every(([d,l])=>validDay(d)&&validLog(l)))
     || !validFinance(data.finance,validDay)|| !validList(data.goals,validGoal)||!validList(data.sessions,validSession)||!validTimer(data.timer)
     || !Array.isArray(data.tasks) || !data.tasks.every(t=>validItem(t)&&taskExtras(t)&&validDay(t.day)&&categories.includes(t.category)&&typeof t.done==='boolean')
     || !Array.isArray(data.habits) || !data.habits.every(h=>validItem(h)&&validDay(h.start)&&(!h.end||validDay(h.end))&&symbols.includes(h.icon)&&Array.isArray(h.days)&&h.days.every(validDay)

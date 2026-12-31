@@ -165,6 +165,8 @@ export function createApi({db,secret,origin,mail,clock=()=>Math.floor(Date.now()
         const saved=await one("SELECT planner FROM daybook_users WHERE id=$1 AND revision=$2",[user.id,revision])
         if(!saved) fail(409,conflict)
         const previous=saved.planner
+        if(Object.entries(planner.wellness||{}).some(([d,l])=>d>today&&Object.keys(l).some(k=>l[k]!==previous.wellness?.[d]?.[k])))
+          fail(400,'Log sleep and exercise for today or earlier.')
         if(changedFutureMoney(previous.finance,planner.finance,today))
           fail(400,'Schedule future transactions as planned until their date arrives.')
         if(changesFutureJournal(previous.entries,planner.entries,today))

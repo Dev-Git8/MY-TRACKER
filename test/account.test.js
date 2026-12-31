@@ -64,6 +64,10 @@ test('separate planners, account change protection and concurrent edits',async()
   assert.deepEqual(first.planner,empty())
   const headers={'x-daybook-user':first.user.id}
   const save={revision:0,planner:{...empty(),name:'Only A',entries:{'2026-12-21':{text:'A note'}}}}
+  const log={sleep:420,exercise:25,activity:'Run',sleepGoal:480,exerciseGoal:30}
+  save.planner.wellness={'2099-01-01':log}
+  assert.equal((await call('planner',save,a.cookie,headers)).status,400)
+  save.planner.wellness={'2025-01-01':log}
   assert.equal((await call('planner',save,'',headers)).status,401)
   assert.equal((await call('planner',save,b.cookie,headers)).status,401)
   assert.equal((await call('planner',save,a.cookie,{...headers,origin:'https://elsewhere.example'})).status,403)

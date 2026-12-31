@@ -24,13 +24,14 @@ import {WeekStrip,PhoneDock,QuickAdd} from './Phone'
 import './features.css'
 import './print.css'
 import './phone.css'
+import {Wellness,WellnessEditor} from './Wellness'
 import {Finance,EntryEditor,BudgetEditor} from './Finance'
 import {CompletionButton,useTaskMotion} from './Motion'
 import './motion.css'
 import {Achievements,ProgressBar,useAchievements} from './Progress'
 import {dailyProgress} from './milestones'
 
-export const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Goals':Target,'Focus':Timer,'Journal':BookOpen,'Finance':Wallet,'Analytics':ChartNoAxesColumn}
+export const pages = {'Dashboard':House,'Calendar':CalendarDays,'Tasks':SquareCheckBig,'Habits':Sprout,'Goals':Target,'Focus':Timer,'Journal':BookOpen,'Wellness':Heart,'Finance':Wallet,'Analytics':ChartNoAxesColumn}
 const icons=[Droplets,BookOpen,Dumbbell,Leaf,Bed,Footprints,Coffee,Heart,Sun,Music,GraduationCap,Star]
 const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const short = key=>format(key,{month:'short',day:'numeric'})
@@ -52,7 +53,7 @@ function SmallCalendar(){
       {weekdays.map(d=><span key={d}>{d[0]}</span>)}
       {calendar(cursor).map(d=><button key={d} title={dateLabel(d)} aria-label={dateLabel(d)}
         className={d===day?'selected':d===now?'current':monthName(d)!==monthName(cursor)?'dim':''}
-        onClick={()=>visit(page==='Tasks'||page==='Journal'||page==='Finance'?page:'Dashboard',d)}>{Number(d.slice(-2))}</button>)}
+        onClick={()=>visit(page==='Tasks'||page==='Journal'||page==='Wellness'||page==='Finance'?page:'Dashboard',d)}>{Number(d.slice(-2))}</button>)}
     </div>
   </section>
 }
@@ -393,7 +394,7 @@ function Preferences({kind}){
     if(!file)return
     try{
       const restored=readBackup(await file.text())
-      if(futureLogs(restored,today()))setError('This backup contains future habit check-ins, focus logs or recorded transactions. Restore it when those dates arrive.')
+      if(futureLogs(restored,today()))setError('This backup contains future wellness logs, habit check-ins, focus logs or recorded transactions. Restore it when those dates arrive.')
       else if(changesFutureJournal(data.entries,restored.entries,today()))
         setError('This backup contains new or changed journal entries for future dates. Restore it after those dates arrive.')
       else setBackup(restored)
@@ -493,6 +494,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
             {page==='Tasks'&&<Tasks key={day} full/>}
             {page==='Habits'&&<Habits full/>}
             {page==='Journal'&&<Journal/>}
+            {page==='Wellness'&&<Wellness/>}
             {page==='Calendar'&&<Calendar/>}
             {page==='Analytics'&&<Analytics/>}
           </>}
@@ -502,7 +504,7 @@ export function App({account,initialPage='Dashboard',initialDialog=null}){
     </div>
     <Achievements reward={status?null:reward} now={now}/>
     {dialog&&(dialog.kind==='money'?<EntryEditor {...dialog}/>:dialog.kind==='budget'?<BudgetEditor {...dialog}/>:
-      dialog.kind==='quick'?<QuickAdd/>:dialog.kind==='task'?<TaskEditor key={dialog.item?.id||'new'} {...dialog}/>:dialog.kind==='habit'?<HabitEditor {...dialog} icons={icons}/>:
+      dialog.kind==='wellness'?<WellnessEditor {...dialog}/>:dialog.kind==='quick'?<QuickAdd/>:dialog.kind==='task'?<TaskEditor key={dialog.item?.id||'new'} {...dialog}/>:dialog.kind==='habit'?<HabitEditor {...dialog} icons={icons}/>:
       dialog.kind==='count'?<CountEditor {...dialog}/>:dialog.kind==='goal'?<GoalEditor {...dialog}/>:
       dialog.kind==='find'?<Finder/>:dialog.kind==='session'?<SessionEditor/>:<Preferences key={dialog.kind} {...dialog}/>)}
   </Context.Provider>

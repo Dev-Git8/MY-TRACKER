@@ -1,0 +1,36 @@
+@media(min-width:1151px) and (max-width:1450px){
+  .topinner .index{gap:1vw;margin-left:1vw}
+  .topinner .index button{font-size:13px}
+  .topinner{gap:10px}
+}
+.well-summary{display:flex;align-items:center;gap:6vw;padding:36px 0}
+.well-score{position:relative;width:clamp(150px,16vw,220px);aspect-ratio:1;display:grid;place-content:center;text-align:center}
+.well-score svg{position:absolute;width:100%;height:100%;transform:rotate(-90deg);stroke:var(--soft);fill:none;stroke-width:5}
+.well-score circle+circle{stroke:currentColor;transition:stroke-dashoffset .65s ease-out}
+.well-score strong{font-size:clamp(52px,5vw,74px);line-height:1.1;letter-spacing:-.07em;font-weight:500}
+.well small,.well-form small{color:var(--muted);line-height:1.5}
+.well-stats{flex:1;min-width:0;overflow-wrap:anywhere;display:grid;gap:24px}
+.well-stats b{display:flex;align-items:center;gap:8px;font-weight:500}
+.well-stats .meter{margin-top:10px}
+.well-week{margin-top:30px;padding:22px 0;border-top:1px solid var(--border);flex-wrap:wrap}
+.well-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.well-days button{display:grid;justify-items:center;padding:12px 0;gap:5px;font:13px var(--mono)}
+.well-days [aria-pressed=true]{background:var(--soft)}
+.well-days i{display:flex;align-items:end;width:min(36%,40px);height:90px;background:var(--rule);margin:7px 0}
+.well-days i span{width:100%;background:var(--text)}
+.well-form>small{display:block;margin-top:12px}
+.well-form .row label{flex:1;min-width:0}
+.well-form input{font-size:16px;min-height:44px}
+.well-form summary{cursor:pointer;padding:14px 0;font-size:14px}
+.well-form button,.well .primary{min-height:44px}
+@media(max-width:650px){
+  .well-summary{flex-direction:column;padding:22px 0}
+  .well-stats{width:100%;font-size:14px}
+  .well .primary{padding-inline:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .well-score circle+circle{animation:well-draw .7s ease-out}
+  .well-days i span{transform-origin:bottom;animation:well-rise .45s ease-out}
+}
+@keyframes well-draw{from{stroke-dashoffset:100}}
+@keyframes well-rise{from{transform:scaleY(0)}}
